@@ -32,7 +32,7 @@ export function Consent() {
   }, [id]);
   return (
     <section className="access-consent">
-      <p className="eyebrow">APPLICATION REQUEST / 授權申請單</p>
+      <p className="eyebrow">授權申請單</p>
       <h1>應用程式授權</h1>
       {error && <ErrorBanner message={error} />}{" "}
       {!data && !error && <p role="status">讀取授權申請…</p>}

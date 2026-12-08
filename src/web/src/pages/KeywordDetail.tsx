@@ -40,7 +40,7 @@ function LinkedList({ items }: { items: Linked[] }) {
             #{k.id}
           </span>
           {k.theme === null ? (
-            <span className="text-zinc-400">（你看不到這個關鍵字）</span>
+            <span className="text-zinc-500 dark:text-zinc-400">（你看不到這個關鍵字）</span>
           ) : (
             <Link
               to={`/keywords/${k.id}`}
@@ -402,7 +402,7 @@ export function KeywordDetailPage() {
             )}
             {keyword.can_delete && (
               <button
-                className="btn btn-danger"
+                className="btn btn-danger-quiet"
                 onClick={() => setDeleting(true)}
               >
                 <Trash2 className="size-4" /> 刪除
@@ -413,7 +413,7 @@ export function KeywordDetailPage() {
       />
 
       <div className="detail-archive-label">
-        <span>ARCHIVE RECORD / {String(keyword.id).padStart(3, "0")}</span>
+        <span>典藏編號 {String(keyword.id).padStart(3, "0")}</span>
         <span>
           {keyword.is_combination
             ? "組合索引 · 連結館藏"

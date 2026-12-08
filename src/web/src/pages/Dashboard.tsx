@@ -27,7 +27,7 @@ function ReadingCard({ initial }: { initial: Keyword | null }) {
   return (
     <section className="reading-card">
       <div className="archive-section-label">
-        <span>READING COPY / 隨手翻閱</span>
+        <h2>隨手翻閱</h2>
         <button
           className="btn btn-ghost text-xs"
           disabled={busy}
@@ -39,7 +39,7 @@ function ReadingCard({ initial }: { initial: Keyword | null }) {
       {keyword ? (
         <>
           <div className="reading-number">
-            NO. {String(keyword.id).padStart(3, "0")}
+            典藏編號 {String(keyword.id).padStart(3, "0")}
           </div>
           <Link className="reading-title" to={`/keywords/${keyword.id}`}>
             {keyword.theme}
@@ -87,7 +87,7 @@ export function Dashboard() {
       />
       <section className="cabinet-hero">
         <div className="cabinet-story">
-          <span className="eyebrow">THE QUERY CABINET / 關鍵字典藏室</span>
+          <span className="eyebrow">關鍵字典藏室</span>
           <h2>
             值得留下的語法，
             <br />
@@ -105,9 +105,8 @@ export function Dashboard() {
         </div>
         <div className="cabinet-inventory">
           <div className="cabinet-plaque">
-            <span>KEYWORD VAULT</span>
             <strong>藏書目錄</strong>
-            <small>ACCESSIBLE COLLECTION</small>
+            <span>你讀得到的館藏</span>
           </div>
           {data ? (
             <div className="cabinet-drawers">
@@ -163,7 +162,7 @@ export function Dashboard() {
       {loading && !data && <Loading />}
       <section className="collection-section">
         <div className="archive-section-label">
-          <span>SUBJECT DIVIDERS / 主題分冊</span>
+          <h2>主題分冊</h2>
           <Link to="/keywords">完整索引 ↗</Link>
         </div>
         {tags.error && <ErrorBanner message={tags.error} />}
@@ -175,7 +174,7 @@ export function Dashboard() {
               className="collection-folder"
             >
               <span className="folder-tab">
-                {String(index + 1).padStart(2, "0")} / SUBJECT
+                分冊 {String(index + 1).padStart(2, "0")}
               </span>
               <strong>{tag.name}</strong>
               <span>
@@ -192,7 +191,7 @@ export function Dashboard() {
         <div className="archive-desk">
           <section className="accession-book">
             <div className="archive-section-label">
-              <span>ACCESSION REGISTER / 最近修訂</span>
+              <h2>最近修訂</h2>
               <span>{data.recent.length} 份</span>
             </div>
             <div className="register-columns">
@@ -236,7 +235,7 @@ export function Dashboard() {
           ( &amp; )
         </div>
         <div>
-          <span className="eyebrow">THE ANNOTATION DESK / 語法推敲桌</span>
+          <span className="eyebrow">語法推敲桌</span>
           <h2>好語法，經得起拆開來看。</h2>
           <p>載入館藏 → 檢視結構 → 修改草稿 → 另存私人副本</p>
         </div>

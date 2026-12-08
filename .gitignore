@@ -19,3 +19,8 @@ src/web/dist/
 .env
 .DS_Store
 desktop.ini
+
+# Claude Code: .claude/CLAUDE.md and .claude/context/ are committed; personal files are not
+.claude/settings.local.json
+.claude/worktrees/
+CLAUDE.local.md

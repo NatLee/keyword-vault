@@ -36,7 +36,7 @@ export function QueryAnatomy({
       aria-label="語法結構"
     >
       <div className="anatomy-heading">
-        <span>EXPRESSION ANATOMY</span>
+        <span>語法結構</span>
         <div>
           <b>{terms}</b> 詞彙 <i /> <b>{groups}</b> 群組 <i />{" "}
           <b>{clauses.filter((c) => c.negated).length}</b> 排除
@@ -108,7 +108,7 @@ export function QueryAnatomy({
         </div>
         <aside key={`${index}:${current.text ?? "group"}`} className="anatomy-note" aria-live="polite">
           <span className="eyebrow">
-            CLAUSE / {String(index + 1).padStart(2, "0")}
+            節點 {String(index + 1).padStart(2, "0")}
           </span>
           <h3>{current.text ?? "把一組條件放在一起"}</h3>
           <p>

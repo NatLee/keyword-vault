@@ -189,7 +189,7 @@ export function Access() {
     <div className="access-desk">
       <header className="access-heading">
         <div>
-          <p className="eyebrow">ACCESSION REGISTER / 存取登錄簿</p>
+          <p className="eyebrow">存取登錄簿</p>
           <h1>連線與存取</h1>
           <p>管理自己的閱覽證、應用授權與實際存取紀錄。</p>
         </div>
@@ -207,7 +207,7 @@ export function Access() {
       )}
       <section className="access-section">
         <header>
-          <span>01 / IDENTITY</span>
+          <span>01 / 身分</span>
           <h2>
             <Link2 className="size-5" />
             帳號綁定
@@ -271,7 +271,7 @@ export function Access() {
       </section>
       <section className="access-section access-credentials">
         <header>
-          <span>02 / PERSONAL KEYS</span>
+          <span>02 / 個人金鑰</span>
           <h2>
             <KeyRound className="size-5" />
             API 金鑰
@@ -416,7 +416,7 @@ export function Access() {
       )}
       <section className="access-section">
         <header>
-          <span>03 / APPLICATION GRANTS</span>
+          <span>03 / 應用授權</span>
           <h2>
             <ShieldCheck className="size-5" />
             應用授權
@@ -447,7 +447,7 @@ export function Access() {
       </section>
       <section className="access-section access-ledger">
         <header>
-          <span>04 / USAGE AND AUDIT</span>
+          <span>04 / 用量與稽核</span>
           <h2>用量與存取紀錄</h2>
         </header>
         <div className="access-filters">
@@ -595,7 +595,7 @@ export function Access() {
       {user.role === "admin" && (
         <section className="access-section">
           <header>
-            <span>05 / REGISTERED CLIENTS</span>
+            <span>05 / 已註冊的應用</span>
             <h2>註冊應用程式</h2>
           </header>
           <form

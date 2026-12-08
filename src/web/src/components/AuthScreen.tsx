@@ -59,10 +59,10 @@ export function AuthScreen({ setupRequired, children }: { setupRequired: boolean
     <div className="login-workspace">
       <section className="login-intro">
         <div className="login-wordmark">
-          <img src="/favicon.svg" alt="" /> KEYWORD VAULT
+          <img src="/favicon.svg" alt="" /> Keyword Vault
         </div>
         <div>
-          <p className="eyebrow">THE QUERY CABINET / 關鍵字典藏室</p>
+          <p className="eyebrow">關鍵字典藏室</p>
           <h2>
             把好語法，
             <br />
@@ -73,7 +73,7 @@ export function AuthScreen({ setupRequired, children }: { setupRequired: boolean
           </p>
         </div>
         <div className="login-specimen">
-          <span>INDEX CARD / 001</span>
+          <span>索引卡 001</span>
           <code>
             (珍珠奶茶 <b>|</b> 波霸奶茶)
             <br />
@@ -98,7 +98,7 @@ export function AuthScreen({ setupRequired, children }: { setupRequired: boolean
             void submit();
           }}
         >
-          <p className="eyebrow mb-3">READER’S ACCESS / 閱覽證</p>
+          <p className="eyebrow mb-3">閱覽證</p>
           <div className="mb-8 flex items-center gap-3">
             <img src="/favicon.svg" alt="" className="size-10" />
             <div>
@@ -107,7 +107,7 @@ export function AuthScreen({ setupRequired, children }: { setupRequired: boolean
               </h1>
               <p className="text-xs text-zinc-500 dark:text-zinc-400">
                 {setupRequired
-                  ? "首次啟用 / FIRST LOGIN"
+                  ? "首次啟用"
                   : "開啟你的關鍵字典藏室"}
                 {meta ? `・v${meta.version}` : ""}
               </p>

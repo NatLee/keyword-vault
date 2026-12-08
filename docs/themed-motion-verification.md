@@ -35,3 +35,5 @@ different version. Videos contain actual browser actions and no login credential
 - Workflow PNGs were visually inspected; the video was decoded and representative frames inspected. PNGs alone do not demonstrate motion.
 - Screenshots use isolated fictional built-in demo data. Do not present demo counts or illustrated covers as production analytics.
 - Root performs an independent code/visual review before integration. No merge was performed by this worker.
+
+2026-12-07 interface refresh: node and wire colour transitions are now 150ms; the note panel keeps its 180ms entry. `docs/capture-motion.py` reran its keyboard, reduced-motion, overflow and computed spacing/weight checks at 1440/390 in both themes and passed. Playwright's bundled ffmpeg was unavailable on the capture machine, so `feature-motion.webm` was re-encoded with system ffmpeg from sequential real-browser screenshots of the same node selections (8 fps).

@@ -4,6 +4,29 @@ Notable changes to Keyword Vault are documented here using [Keep a Changelog](ht
 
 ## [Unreleased]
 
+### Added
+
+- Project context for Claude Code: `.claude/CLAUDE.md` with layout, commands and working rules, and `.claude/context/` records on architecture, decisions, verification and the legacy tool this rewrite replaces. Personal Claude Code files stay ignored.
+
+### Changed
+
+- Remove the names of private sibling projects and the original internal tool from the current docs (design specs, including the copy under `crates/es-keyword-query/docs/`, `docs/query-cabinet.md`, verification notes and the vendored `crates/access-kit` documentation, snapshot hashes regenerated); `docs/verify-registration.py` now takes the admin page from `--admin-path` (default `/settings`), and a registration test drops fixture fields it never used. Older git history is unchanged.
+- Turn off incremental Rust compilation for every crate in the repository (`.cargo/config.toml`, and `CARGO_INCREMENTAL=0` for the out-of-tree MSRV check) to keep `target/` small; run `cargo clean` after a work session.
+
+- Refresh the interface while keeping the archive-cabinet identity: a single-row masthead, calmer card surfaces, one primary action per screen, shared segmented controls, and Traditional Chinese labels in place of decorative English captions.
+- Move colours, type sizes and radii to shared design tokens in `src/web/src/index.css`, and split page styles into `src/web/src/styles/` (shell, cabinet, inspector, auth). Body text is at least 13px; light and dark palettes are tuned for WCAG AA text contrast.
+- Collapse the main navigation into the menu below 900px so seven entries never overflow, and keep the footer at the bottom of short pages.
+- Split the README into two files with the same structure, screenshots and commands: `README.md` is now English and `README.zh_tw.md` holds the Traditional Chinese text, each with a language switch on its first line.
+- Restructure both READMEs around a feature tour with a screenshot per workspace, and retake every image in `docs/images/` with the refreshed interface.
+- Add `docs/capture-first-login.py`, a `--port` option for `docs/verify-consolidation.py` and `ACCESS_CAPTURE_CALLBACK_PORT` for `docs/capture-access.py` so captures can run on fixed local ports.
+
+### Fixed
+
+- `docs/audit-styles.py` passes again: the stylesheet no longer uses rem-based spacing or font weights other than 400/600.
+- Raise muted text, hint labels and syntax punctuation that fell below AA contrast, and replace 5–12px labels that were unreadable on phones.
+- Give "語法解剖" its own navigation icon instead of sharing one with another entry, define the previously missing CSS variables used by the inspector options panel, and align the usage ledger's owner filter with its button.
+- `docs/capture-workflow.py` clicks the current "另存來源語法" button; both READMEs and the workflow notes use the same label.
+
 ## [1.0.0] - 2026-11-29
 
 First tagged baseline, collecting the previously untagged application and compiler consolidation.
