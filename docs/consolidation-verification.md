@@ -68,6 +68,8 @@ Actual protected first-login screenshots through nginx:
 - [Mobile, light](images/consolidation-first-login-mobile-light.png)
 - [Mobile, dark](images/consolidation-first-login-mobile-dark.png)
 
+2026-12-07 interface refresh: these four images and the workbench/first-login captures above were retaken with the refreshed styles. The Compose/nginx harness was not rerun; `python docs/capture-first-login.py` renders the same protected form on a disposable loopback instance by patching `setup_token_required` in the browser's `/api/auth/state` response, so the four images show layout only. The nginx evidence in this section dates from the original run.
+
 ## Scope and limits
 
 Local jieba previews are dictionary-based and do not claim equivalence to Elasticsearch. No Elasticsearch cluster or live OAuth provider is required or was contacted. Configured custom dictionary bytes contribute to the displayed hash. The source-only save deliberately does not persist preview raw/slop settings; saving source with an unspecified `~` continues to use the server default on later compilation.

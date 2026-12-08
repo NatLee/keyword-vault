@@ -101,7 +101,7 @@ function LogicPicker({
               <span className="rounded bg-sky-100 px-1 font-mono text-xs text-sky-800 dark:bg-sky-950 dark:text-sky-300">
                 #{id}
               </span>
-              <span className={known.has(id) ? "" : "text-zinc-400"}>{known.get(id)?.theme ?? "（還沒載入或看不到）"}</span>
+              <span className={known.has(id) ? "" : "text-zinc-500 dark:text-zinc-400"}>{known.get(id)?.theme ?? "（還沒載入或看不到）"}</span>
             </li>
           ))}
         </ul>
@@ -120,11 +120,11 @@ function LogicPicker({
         </label>
         <ul className="max-h-44 overflow-y-auto">
           {results === null && (
-            <li className="flex items-center gap-2 px-3 py-2 text-sm text-zinc-500">
+            <li className="flex items-center gap-2 px-3 py-2 text-sm text-zinc-500 dark:text-zinc-400">
               <Spinner /> 載入中…
             </li>
           )}
-          {results?.length === 0 && <li className="px-3 py-2 text-sm text-zinc-500">找不到關鍵字</li>}
+          {results?.length === 0 && <li className="px-3 py-2 text-sm text-zinc-500 dark:text-zinc-400">找不到關鍵字</li>}
           {results
             ?.filter((k) => k.id !== excludeId)
             .map((k) => (
@@ -135,9 +135,9 @@ function LogicPicker({
                   onClick={() => insert(`#${k.id}`)}
                   title={`把 #${k.id} 放進組合方式`}
                 >
-                  <span className="w-10 shrink-0 font-mono text-xs text-zinc-400">#{k.id}</span>
+                  <span className="w-10 shrink-0 font-mono text-xs text-zinc-500 dark:text-zinc-400">#{k.id}</span>
                   <span className="min-w-0 flex-1 truncate">{k.theme}</span>
-                  <span className="hidden max-w-[45%] truncate font-mono text-xs text-zinc-400 sm:block">{k.expression}</span>
+                  <span className="hidden max-w-[45%] truncate font-mono text-xs text-zinc-500 dark:text-zinc-400 sm:block">{k.expression}</span>
                   <Plus className="size-4 shrink-0 text-brand-600 dark:text-brand-300" />
                 </button>
               </li>
@@ -291,7 +291,7 @@ export function KeywordEditor({
                 }`}
               >
                 {o.label}
-                <span className="ml-2 hidden text-xs font-normal text-zinc-400 sm:inline">{o.hint}</span>
+                <span className="ml-2 hidden text-xs font-normal text-zinc-500 dark:text-zinc-400 sm:inline">{o.hint}</span>
               </button>
             ))}
           </div>

@@ -1,6 +1,6 @@
 # Query Cabinet / 關鍵字典藏室
 
-The catalogue now follows the domain: teams collect expressions, group them by subject, combine references, and refine private working copies. The original keyword-platform provided permission scopes, tagged records, combination references and revision history; these are the basis of the new interface.
+The catalogue now follows the domain: teams collect expressions, group them by subject, combine references, and refine private working copies. The original internal keyword tool provided permission scopes, tagged records, combination references and revision history; these are the basis of the new interface.
 
 The dashboard is a physical four-drawer cabinet linked to the existing permission-scoped totals and filters. Subject folders link to real tags; the counts describe accessible records, never popularity or usage. A revision register and a randomly selected readable query replace the generic charts. The library lists every available subject, renders a two-column index-card catalogue, and offers a compact list without changing scope, search or sorting. Each record links directly to its existing inspector source.
 

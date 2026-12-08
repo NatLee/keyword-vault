@@ -2,6 +2,7 @@
 Build the host with access-kit/test-support and run the loopback mock provider.
 ACCESS_CAPTURE_PASSWORD_FILE=/private/demo/password python docs/capture-access.py
 ACCESS_CAPTURE_URL and ACCESS_CAPTURE_PROBE may override isolated demo defaults.
+ACCESS_CAPTURE_CALLBACK_PORT pins the loopback OAuth callback port (default: any free port).
 """
 import base64, hashlib, json, os, queue, secrets, subprocess, threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -23,7 +24,7 @@ class Callback(BaseHTTPRequestHandler):
    self.send_response(204);self.end_headers();return
   callbacks.put(parse_qs(urlparse(self.path).query));self.send_response(200);self.send_header('content-type','text/plain');self.end_headers();self.wfile.write(b'Local review client received the authorization response. No codes are displayed.')
  def log_message(self,*_args):pass
-server=HTTPServer(('127.0.0.1',0),Callback);threading.Thread(target=server.serve_forever,daemon=True).start()
+server=HTTPServer(('127.0.0.1',int(os.environ.get('ACCESS_CAPTURE_CALLBACK_PORT','0'))),Callback);threading.Thread(target=server.serve_forever,daemon=True).start()
 redirect=f'http://127.0.0.1:{server.server_port}/callback'
 operation='compile_query' if ES else 'inspect_expression'
 arguments={'expression':'SensitiveAccessCanary'}

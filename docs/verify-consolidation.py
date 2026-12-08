@@ -18,12 +18,15 @@ ROOT = Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--binary', type=Path, default=ROOT/'target/debug/keyword-vault')
 parser.add_argument('--output-dir', type=Path, default=ROOT/'docs/images')
+parser.add_argument('--port', type=int, default=0, help='Local port; default chooses an available port')
 args = parser.parse_args()
 args.output_dir.mkdir(parents=True, exist_ok=True)
 with tempfile.TemporaryDirectory(prefix='vault-consolidation-') as temporary:
-    with socket.socket() as address:
-        address.bind(('127.0.0.1', 0))
-        port = address.getsockname()[1]
+    port = args.port
+    if not port:
+        with socket.socket() as address:
+            address.bind(('127.0.0.1', 0))
+            port = address.getsockname()[1]
     base = f'http://127.0.0.1:{port}'
     custom = Path(temporary)/'dictionary.txt'
     custom.write_text('光儲整合 1000000 nz\n', encoding='utf-8')

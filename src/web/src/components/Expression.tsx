@@ -6,7 +6,7 @@ import type { DiffSegment } from "../types";
 const TOKEN_CLASS: Record<Token["kind"], string> = {
   term: "",
   operator: "px-1 font-semibold text-brand-600 dark:text-brand-300",
-  paren: "text-zinc-400 dark:text-zinc-500",
+  paren: "text-zinc-500 dark:text-zinc-400",
   near: "font-semibold text-amber-600 dark:text-amber-400",
   ref: "rounded bg-sky-100 px-1 text-sky-800 dark:bg-sky-950 dark:text-sky-300",
 };

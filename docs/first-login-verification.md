@@ -35,3 +35,5 @@
 | 390 | [手機淺色](images/first-login-390-light.png) | [手機深色](images/first-login-390-dark.png) |
 
 測試容器與其獨立匿名資料卷完成後移除；既有容器、映像檔及其他資料卷保留。原有 README 圖庫和圖片保留。
+
+2026-12-07 介面調整後，以上四張圖改用 `python docs/capture-first-login.py` 在全新的暫存資料庫（本機原生執行、不經 Docker）重拍；腳本只擷取填入帳密前的空白表單，上面的流程驗證沒有重跑。

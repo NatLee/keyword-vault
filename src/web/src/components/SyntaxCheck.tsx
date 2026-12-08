@@ -79,7 +79,7 @@ export function CheckResultView({
   }
   if (!result) {
     return pending ? (
-      <p className="flex items-center gap-2 text-sm text-zinc-500">
+      <p className="flex items-center gap-2 text-sm text-zinc-500 dark:text-zinc-400">
         <Spinner /> 檢查中…
       </p>
     ) : null;

@@ -1,3 +1,5 @@
+English | [繁體中文](README.zh_tw.md)
+
 ![Keyword Vault — Good queries. Worth keeping.](docs/images/cover.png)
 
 # Keyword Vault
@@ -10,149 +12,175 @@
   <img src="https://img.shields.io/badge/license-MIT-green" alt="MIT">
 </p>
 
-做輿情分析、社群聆聽的團隊，每個人手上都有一堆搜尋用的關鍵字語法：`(珍珠奶茶|(珍珠 鮮奶 ~))&手搖!廣告` 這種。它們通常散在各自的試算表和聊天紀錄裡，同一個主題每個人各寫一份，改了也沒人知道。
+Teams that do media monitoring and social listening collect a lot of search expressions like `(珍珠奶茶|(珍珠 鮮奶 ~))&手搖!廣告`. They tend to live in personal spreadsheets and chat logs, everyone writes their own version of the same topic, and nobody hears about it when one of them changes.
 
-Keyword Vault 是放這些語法的地方：寫的時候馬上檢查語法、看得到實際送給 Elasticsearch / OpenSearch 的 `query_string`；寫好可以分享給群組或所有人；常用的幾組可以用編號組成新的關鍵字，底下的改了，上面的跟著更新。
+Keyword Vault is where those expressions are kept. It checks the syntax as you type and shows the exact `query_string` that will be sent to Elasticsearch / OpenSearch. A finished keyword can be shared with a group or with everyone. Keywords you use often can be combined by number into a new one, and when a referenced keyword changes, the combination follows.
 
-一份 Docker Compose 啟動 nginx 前端與內部 Rust API，資料存於 SQLite，不需要另外架搜尋引擎。
+One Docker Compose file starts an nginx front end and an internal Rust API. Data is stored in SQLite, so there is no search engine to run.
 
-主題索引、記錄架、語法拆解與私人版本儲存分成不同工作區。
-節點選取會連動路徑與右側詳情，過渡為 160–180ms；減少動態偏好直接顯示結果。
-[觀看實際節點操作錄影（WebM）](docs/images/feature-motion.webm) · [樣式與無障礙驗證](docs/themed-motion-verification.md)。
+The interface is in Traditional Chinese. This README keeps UI labels as they appear on screen and adds an English gloss the first time each one comes up. Most of the linked documents under `docs/` are written in Chinese.
 
-## 從主題分冊，到一份新的私人草稿
+## Feature tour
 
-以下三張圖來自內建的虛構 demo，在隔離執行個體操作同一筆 **#1「珍珠奶茶」**。
-封面是獨立的品牌插畫；流程圖則是實際頁面擷取。
+The navigation bar has seven workspaces: 工作台 (Workbench), 語法庫 (Library), 語法解剖 (Anatomy), 語法比對 (Compare), 語法說明 (Syntax guide), 設定 (Settings) and 連線與存取 (Connections & access). Every screen below shows the built-in, fictional demo data. Where a dark version of an image exists, GitHub's dark theme switches to it automatically.
 
-**1. 依主題找語法。** 開啟「語法庫」，點左側「手搖飲」主題分冊。
-畫面收斂為這個主題的三筆可讀語法；找到 #1「珍珠奶茶」，按「拆解與試寫」。
+### Workbench (語法工作台)
 
-![步驟一：手搖飲分冊中找到 #1 珍珠奶茶與拆解入口](docs/images/workflow-01.png)
-
-**2. 在推敲桌試寫。** 載入的原稿是 `珍珠奶茶|波霸奶茶|黑糖珍珠|(珍珠 鮮奶 ~)`。
-將草稿改為 `(珍珠奶茶|波霸奶茶)&評價!(業配|廣告)`，再選取「廣告」節點。
-右側標明它位於排除群組內，上方同步顯示 Rust API 實際產生的 `query_string`。
-圖中捲到推敲工作區，頂部仍可看到「從 #1 載入」。
-
-![步驟二：從 #1 載入並改寫草稿，選取廣告的排除群組節點](docs/images/workflow-02.png)
-
-**3. 把新版本留下。** 名稱填入「珍珠奶茶 · 去除廣告的口碑草稿」，按「另存私人語法」。
-頁面底部出現「私人語法已儲存」及「開啟新語法」連結；新語法保留主題標籤、範圍為私人，
-#1 原稿不變。下圖捲到儲存結果；捕圖腳本會核對 API 中的副本，隨後刪除這筆臨時資料。
-
-![步驟三：同一份試寫另存私人語法，顯示成功及開啟連結](docs/images/workflow-03.png)
-
-[重現步驟與驗證結果](docs/workflow-verification.md) · [可編輯的封面來源](docs/images/src/cover.html)
-
-## 工作區設計
-
-以「關鍵字典藏室」為主題：黃銅標籤抽屜、主題分冊、帶編號的索引卡與修訂登錄簿。首頁四個抽屜分別開啟全部館藏、我的手稿、組合索引與書籤收藏，數量由你有權限讀取的 API 資料計算。
-
-語法庫可在索引卡與精簡清單間切換；左側列出全部主題標籤，篩選仍保留在網址。每張卡都保留分享範圍、組合狀態與作者，並可直接「拆解與試寫」。手機把主題分冊收成可橫向捲動的索引。
-
-暖赭色、象牙紙面與墨色組成完整的深淺模式。Noto Sans TC 與 Noto Serif TC 皆由套件自架，字型不需要外部 CDN。
-
-## 語法推敲桌
-
-從導覽列開啟「語法解剖」，或在任何語法詳情按「拆解與試寫」。左側可搜尋自己有權限讀取的語法，載入後在草稿裡調整，再逐一選取群組、詞彙或排除節點。
-
-圖與編譯結果都來自 Rust API：前端不另寫解析器，也不推測 AND／OR 優先順序。等待新結果或語法有錯時，舊圖會清除。草稿可另存為私人語法；組合語法會以當時的展開內容另存一般語法。原始查詢不會因試寫而變更。
-
-- 點選節點，查看所屬群組、直接排除、群組內排除與片語 slop。
-- 詳情頁也有同一份結構圖；既有編輯器可展開結構預覽後儲存修改。
-- 大型語法預覽前 80 個節點（編輯器 24 個）；完整語法與編譯結果仍可閱讀與複製。
-
-<details><summary>語法解剖圖庫：淺色、深色與手機</summary>
-
-![語法解剖：載入、編輯與檢視群組](docs/images/screenshot-inspector-light.png)
-
-![深色語法解剖](docs/images/screenshot-inspector-dark.png)
-<img src="docs/images/screenshot-inspector-mobile.png" alt="手機語法解剖" width="390">
-
-</details>
-
-## 功能
-
-- **語法即時檢查**：邊打邊檢查，錯在第幾個字元直接告訴你；正確時顯示轉出來的 `query_string`，可以一鍵複製。
-- **分享範圍**：私人、群組、公開三種。別人的關鍵字可以看、可以收藏、可以留言，但只有擁有者能改。
-- **組合關鍵字**：用 `(#3|#5)!#8` 把現有的關鍵字接起來。每個關鍵字展開時自己包一層括號，意思不會跑掉；被引用的關鍵字改了語法，組合關鍵字會跟著更新。
-- **修改紀錄**：每次改語法都留下紀錄，點開就看到改了哪幾個字。
-- **語法比對**：兩段很長的語法貼進去，哪裡不一樣一眼看出來。
-- **標籤、收藏、留言、搜尋**，以及 CSV 匯入和匯出。匯入時每一列都先檢查語法，有一列不對就整批不匯入，並列出每一列的問題。
-- **帳號和群組**：透過初始化權杖或本機 CLI 建立第一位管理員，沒有預設帳號，也沒有預設密碼。密碼用 Argon2 雜湊，登入是 HttpOnly cookie。
-- 淺色和深色模式。
-
-## 畫面
-
-<details><summary>展開其他功能與深淺模式圖庫</summary>
-
-### 語法庫
-
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/images/screenshot-keywords-dark.png">
-    <img src="docs/images/screenshot-keywords-light.png" alt="關鍵字清單：搜尋、依範圍和標籤篩選，語法有上色" width="100%">
-  </picture>
-</p>
-
-### 語法工作台
+The first page after sign-in. The four drawers on the right are 全部館藏 (the whole collection), 我的手稿 (my keywords), 組合索引 (combinations) and 書籤收藏 (bookmarks); the counts only include keywords you are allowed to read. Below them are the topic volumes, recent revisions and a randomly drawn index card.
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/screenshot-overview-dark.png">
-    <img src="docs/images/screenshot-overview-light.png" alt="典藏室：實際館藏抽屜、主題分冊、最近修訂與隨手翻閱" width="100%">
+    <img src="docs/images/screenshot-overview-light.png" alt="Workbench: collection drawers, topic volumes, recent revisions and a random card" width="100%">
   </picture>
 </p>
 
-### 新增關鍵字
+### Library (語法庫)
 
-語法寫到一半就知道對不對，下面是實際會送出去的 `query_string`。
+One keyword, one index card. Search by topic or by any text inside the expression, then narrow down by scope (全部 all / 我的 mine / 別人分享的 shared with me / 收藏 bookmarked) and by topic volume, or switch to a compact list. Each card can be bookmarked on the spot, or sent to Anatomy with 拆解與試寫 (Take apart & try).
 
 <p align="center">
-  <img src="docs/images/screenshot-editor-light.png" alt="新增關鍵字的對話框：語法、即時檢查結果、分享範圍、標籤" width="100%">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/screenshot-keywords-dark.png">
+    <img src="docs/images/screenshot-keywords-light.png" alt="Library: search, scope and topic filters, index cards with highlighted syntax" width="100%">
+  </picture>
 </p>
 
-### 組合關鍵字
+<details><summary>The Library on a phone (light and dark)</summary>
 
-`(#1|#2)!#3`：手搖飲的幾種說法，扣掉業配和抽獎文。
+<img src="docs/images/screenshot-mobile-light.png" alt="Library on a phone, light theme" width="390"> <img src="docs/images/screenshot-mobile-dark.png" alt="Library on a phone, dark theme" width="390">
+
+</details>
+
+### New keyword (新增關鍵字)
+
+You know whether the expression is valid before you finish typing it, and the `query_string` that will actually be sent is shown underneath. Sharing is 私人 (private), 群組 (group) or 公開 (public). Switch to 組合關鍵字 (combined keyword) to join existing keywords by number instead.
+
+<p align="center">
+  <img src="docs/images/screenshot-editor-light.png" alt="New keyword dialog: expression, live check result, sharing scope and tags" width="100%">
+</p>
+
+### Keyword detail and combined keywords
+
+`(#1|#2)!#3`: several ways of saying "bubble tea shop", minus sponsored posts and giveaways. The detail page lists how the keyword is combined, the expanded expression, the structure diagram and the `query_string`. When a referenced keyword changes, this page changes with it.
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/screenshot-detail-dark.png">
-    <img src="docs/images/screenshot-detail-light.png" alt="組合關鍵字的頁面：展開後的語法、組合方式、query_string、留言" width="100%">
+    <img src="docs/images/screenshot-detail-light.png" alt="Detail page of a combined keyword: expanded expression, composition, structure diagram and query_string" width="100%">
   </picture>
 </p>
 
-### 修改紀錄和留言
+Every edit to an expression is recorded; open an entry to see which terms were added or removed. Comments live on the same page.
 
 <p align="center">
-  <img src="docs/images/screenshot-history-light.png" alt="一般關鍵字的頁面：留言，以及每次修改加了哪些字" width="100%">
+  <img src="docs/images/screenshot-history-light.png" alt="Detail page of a plain keyword: comments and the terms added in each revision" width="100%">
 </p>
 
-### 語法比對
+### Anatomy (語法解剖)
+
+Open it from the navigation bar, or press 拆解與試寫 on any keyword. Pick a keyword you can read as the starting point on the left and edit the draft in the middle. The structure diagram below lists every group, term and exclusion as a node; select a node and the panel on the right explains which group it belongs to and which operator precedes it.
+
+The diagram and the compiled output both come from the Rust API. The front end has no parser of its own and never guesses AND/OR precedence. While a new result is pending, or when the expression is invalid, the previous diagram is cleared. The same page offers precise/raw mode, a default phrase slop, an optional filter expression, a Chinese word-segmentation preview and JSON export. A draft can be saved as a new private keyword without touching the original.
+
+- Select a node to see its group, direct exclusions, exclusions inside the group and phrase slop. The selection is mirrored in the path on the left and the explanation on the right with a 150–180 ms transition; with reduced motion enabled, the result appears immediately.
+- The detail page shows the same diagram, and the editor can expand a structure preview before you save.
+- Large expressions preview the first 80 nodes (24 in the editor). The full expression and compiled output remain readable and copyable.
 
 <p align="center">
-  <img src="docs/images/screenshot-compare-light.png" alt="語法比對：左右兩段語法和它們的差異" width="100%">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/screenshot-inspector-dark.png">
+    <img src="docs/images/screenshot-inspector-light.png" alt="Anatomy: starting point, draft, preview options, compiled output and structure diagram" width="100%">
+  </picture>
 </p>
 
-### 語法說明
+<details><summary>Anatomy on a phone</summary>
 
-說明頁上面有練習區，表格裡的每個例子都可以按一下直接試。
-
-<p align="center">
-  <img src="docs/images/screenshot-guide-light.png" alt="語法說明：練習區和語法表" width="100%">
-</p>
-
-### 設定
-
-<p align="center">
-  <img src="docs/images/screenshot-settings-light.png" alt="設定：個人資料、密碼、群組、帳號管理" width="100%">
-</p>
+<img src="docs/images/screenshot-inspector-mobile.png" alt="Anatomy on a phone" width="390">
 
 </details>
 
-## 快速開始
+[Node interaction recording (WebM)](docs/images/feature-motion.webm) · [Anatomy design and verification](docs/visual-insights.md) · [Style and accessibility verification](docs/themed-motion-verification.md)
+
+### Compare (語法比對)
+
+Paste two long expressions and see at a glance where they differ.
+
+<p align="center">
+  <img src="docs/images/screenshot-compare-light.png" alt="Compare: two expressions side by side with their differences" width="100%">
+</p>
+
+### Syntax guide (語法說明)
+
+A practice area at the top, and every example in the table can be tried with one click.
+
+<p align="center">
+  <img src="docs/images/screenshot-guide-light.png" alt="Syntax guide: practice area and syntax table" width="100%">
+</p>
+
+### Settings (設定)
+
+Change your own display name and password. Administrators also manage groups, accounts, and how members register and get approved.
+
+<p align="center">
+  <img src="docs/images/screenshot-settings-light.png" alt="Settings: profile, password, groups and account management" width="100%">
+</p>
+
+### Connections & access (連線與存取)
+
+Link GitHub or Google, create personal API keys, manage access granted to external applications, and review real API/MCP usage. Details are in [Account linking, API and MCP](#account-linking-api-and-mcp) below.
+
+<p align="center">
+  <img src="docs/images/access-01.png" alt="Connections and access: personal key list; once the secret is dismissed only metadata remains" width="100%">
+</p>
+
+### Sign-in
+
+There is no default account. A blank installation first walks you through creating the initial administrator; this sign-in page comes after that.
+
+<p align="center">
+  <img src="docs/images/screenshot-login-light.png" alt="Sign-in page: an introduction to the vault on the left, username and password on the right" width="100%">
+</p>
+
+
+## From a topic volume to a new private draft
+
+The three images below follow one keyword, **#1 「珍珠奶茶」 (bubble milk tea)**, on an isolated demo instance. All of them are captures of the real pages; the cover at the top is a separate brand illustration.
+
+**1. Find a keyword by topic.** Open 語法庫 and select the 手搖飲 (hand-shaken drinks) topic volume on the left.
+The list narrows to the three readable keywords in that topic. Find #1 「珍珠奶茶」 and press 拆解與試寫.
+
+![Step 1: #1 珍珠奶茶 in the 手搖飲 volume, with the entry point to Anatomy](docs/images/workflow-01.png)
+
+**2. Try a rewrite on the drafting desk.** The loaded original is `珍珠奶茶|波霸奶茶|黑糖珍珠|(珍珠 鮮奶 ~)`.
+Change the draft to `(珍珠奶茶|波霸奶茶)&評價!(業配|廣告)`, then select the 「廣告」 (ads) node.
+The right-hand panel shows that it sits inside an exclusion group, and the `query_string` produced by the Rust API updates above.
+The capture is scrolled to the drafting area; 從 #1 載入 (loaded from #1) is still visible at the top right of the draft.
+
+![Step 2: draft loaded from #1 and rewritten, with the 廣告 exclusion node selected](docs/images/workflow-02.png)
+
+**3. Keep the new version.** Enter the name 「珍珠奶茶 · 去除廣告的口碑草稿」 and press 另存來源語法 (Save source expression as new).
+私人語法已儲存 (private keyword saved) appears at the bottom of the page with an 開啟新語法 (open the new keyword) link. The new keyword keeps the topic tags and is private;
+the original #1 is unchanged. The capture is scrolled to the result. The capture script checks the copy through the API and then deletes this temporary record.
+
+![Step 3: the same draft saved as a private keyword, with the success message and link](docs/images/workflow-03.png)
+
+[Reproduction steps and verification results](docs/workflow-verification.md) · [Editable cover source](docs/images/src/cover.html)
+
+## Features
+
+- **Live syntax checking**: checked as you type, with the character position of any error. A valid expression shows its `query_string`, ready to copy.
+- **Sharing scopes**: private, group or public. You can read, bookmark and comment on other people's keywords, but only the owner can edit them.
+- **Combined keywords**: join existing keywords with something like `(#3|#5)!#8`. Each keyword is wrapped in its own parentheses when expanded, so the meaning does not drift, and a combination follows any change to the keywords it references.
+- **Anatomy**: break an expression into a structure diagram, experiment on a draft, then save it as a private keyword. Includes a Chinese word-segmentation preview and JSON export.
+- **Revision history**: every edit is recorded, and each entry shows exactly which terms changed.
+- **Compare**: paste two long expressions and see where they differ.
+- **Tags, bookmarks, comments and search**, plus CSV import and export. Import validates every row first; if a single row is invalid nothing is imported, and each row's problem is listed.
+- **Accounts and groups**: the first administrator is created with a setup token or the local CLI. There is no default account and no default password. Passwords are hashed with Argon2 and sessions use an HttpOnly cookie. Members are added by an administrator or apply on their own, depending on the registration setting.
+- **API and MCP**: with a personal key or an OAuth grant, external tools can read the same keywords you can, over REST or MCP.
+- **Light and dark themes**, usable on a phone. The interface is themed as a keyword archive: drawers, topic volumes and numbered index cards in warm ochre, ivory paper and ink. Noto Sans TC and Noto Serif TC are bundled, so no external CDN is needed.
+
+## Quick start
 
 ```bash
 git clone https://github.com/NatLee/keyword-vault.git && cd keyword-vault
@@ -160,56 +188,94 @@ export ACCESS_SETUP_TOKEN=$(openssl rand -hex 32)
 docker compose up -d --build
 ```
 
-只有 nginx 發布 `8686`；前端資產由 nginx 提供，API、OAuth 與 MCP 轉送至內部 `keyword-vault`。資料仍保存於原本的 SQLite volume。
+Only nginx publishes port `8686`. It serves the front-end assets and forwards API, OAuth and MCP requests to the internal `keyword-vault` service. Data stays in the same SQLite volume as before.
 
 ```mermaid
 flowchart LR
-  Browser[瀏覽器 / API / MCP] -->|:8686| Nginx[nginx]
-  Nginx --> Static[前端靜態檔案]
-  Nginx --> API[內部 Rust API]
+  Browser[Browser / API / MCP] -->|:8686| Nginx[nginx]
+  Nginx --> Static[Front-end static files]
+  Nginx --> API[Internal Rust API]
   API --> SQLite[(SQLite volume)]
 ```
 
-瀏覽器網址須與 `ACCESS_PUBLIC_URL` 完全相同；預設使用 `http://127.0.0.1:8686`。正式 HTTPS 網域、既有 URL 變數、代理路由與升級方式見 [nginx 部署說明](docs/nginx-deployment.md)。
+The URL in the browser must match `ACCESS_PUBLIC_URL` exactly; the default is `http://127.0.0.1:8686`. For a production HTTPS domain, existing URL variables, proxy routes and upgrades, see the [nginx deployment notes](docs/nginx-deployment.md).
 
-1. 打開 <http://127.0.0.1:8686>。
-2. 第一次會請你輸入上面的初始化權杖，建立管理員帳號（密碼至少 8 個字元）。完成後移除 `ACCESS_SETUP_TOKEN` 並重新建立容器。
-3. 到「設定」新增其他人的帳號，需要的話建立群組。
-4. 到「語法庫」按「新增關鍵字」，或用「匯入」一次放進一批。
+1. Open <http://127.0.0.1:8686>.
+2. The first visit asks for the setup token above and creates the administrator account (password of at least 8 characters). Afterwards, remove `ACCESS_SETUP_TOKEN` and recreate the container.
+3. Go to 設定 (Settings) to add accounts for other people, and create groups if you need them.
+4. Go to 語法庫 (Library) and press 新增關鍵字 (New keyword), or use 匯入 (Import) to load a batch.
 
-想先看有資料的樣子，可以在**空的資料庫**裡放範例資料（4 個帳號、39 個關鍵字，內容都是虛構的）：
+To see the app with data in it first, load the sample data into an **empty database** (4 accounts and 39 keywords, all fictional):
 
 ```bash
 docker compose run --rm keyword-vault keyword-vault demo
 ```
 
-密碼會印在畫面上；管理員帳號是 `demo`。
+The passwords are printed to the terminal; the administrator account is `demo`.
 
-忘記密碼時，管理員可以在「設定」幫別人重設。連管理員都進不去的話：
+If someone forgets a password, an administrator can reset it in 設定. If even the administrator is locked out:
 
 ```bash
-docker compose exec keyword-vault keyword-vault reset-password <帳號>
+docker compose exec keyword-vault keyword-vault reset-password <username>
 ```
 
-## 語法
+## First sign-in and creating the administrator
 
-| 寫法 | 意思 | 轉出來的 `query_string` |
+For a remote deployment, set a 32–512 character `ACCESS_SETUP_TOKEN` and enter the same token in the form. A connection from a real loopback socket does not need the token; source headers forwarded by a proxy are not trusted for this decision. You can also run `keyword-vault bootstrap <username>` and supply the password on stdin to create the first administrator offline. Neither the token nor the password is ever printed.
+
+On a blank installation, the home page, the sign-in page and every page that requires sign-in redirect to `/first-login`. Enter a username of 3–32 letters, digits or `. _ -`, an optional display name, and a password of 8–200 characters with its confirmation, then press 建立管理員 (Create administrator) to enter the workspace as the new administrator. If the two passwords differ, no request is sent.
+
+This page exists only to create the first administrator. An installation that already has an account shows `/login` instead; other members are added by an administrator or apply on their own, depending on the registration setting. If another administrator finishes setup first, a stale page turns into the sign-in page. A legitimate same-site OAuth authorization flow resumes once the account has been created.
+
+In Docker, keep `KV_PUBLIC_URL` and `ACCESS_PUBLIC_URL` on the same origin. The procedure and real-browser checks are in the [first sign-in verification log](docs/first-login-verification.md).
+
+![First sign-in page](docs/images/first-login-1440-light.png)
+
+## Member registration and approval
+
+`/first-login` only creates the first administrator. Later members go from 註冊帳號 (Register) on the sign-in page to `/register`; registration is closed by default on a new installation. Under 設定 → 註冊與審核 (Settings → Registration & approval), an administrator chooses between closed, approval required, and open registration. Closing registration only stops new applications; those already submitted can still be processed.
+
+Password registration includes a confirmation field. The username is 3–64 letters, digits or `. _ -`, the password is 12–256 characters, and the display name is optional, up to 100 characters. Once Google or GitHub is configured, the registration page shows only the providers that are available. Registering through a provider creates an ordinary member and never merges with an existing account by e-mail address; the existing provider sign-in still only signs in accounts that are already linked.
+
+Pending and rejected accounts cannot enter the workspace or use the API or MCP. Administrators review applications by status tab, approve them, or reject them with a reason. The log underneath keeps the time and actor for each application, review and change to the registration setting. Disabling or enabling an existing account does not replace registration approval.
+
+The [registration and approval verification log](docs/registration-verification.md) covers the test scope and real-browser screenshots.
+
+Real Chrome captures: [registration page, desktop, light](docs/images/registration-register-desktop-light.png) · [administrator review, phone, dark](docs/images/registration-review-mobile-dark.png). All eight captures (desktop/phone, light/dark) are in the verification log. After building, run `python docs/verify-registration.py --binary /path/to/binary` to reproduce the whole flow; it needs Python Playwright and Google Chrome.
+
+## Syntax
+
+| Expression | Meaning | Resulting `query_string` |
 |---|---|---|
-| `a&b` | 兩個都要出現 | `"a" AND "b"` |
-| `a\|b` | 出現其中一個 | `"a" OR "b"` |
-| `a!b` | 有 a 但不能有 b | `"a" NOT "b"` |
-| `(a\|b)&c` | 先算括號裡的 | `("a" OR "b") AND "c"` |
-| `(a b ~)` | 片語 slop 為 20（詞位移，非字數） | `("a b"~20)` |
-| `(a b ~5)` | 自訂片語 slop 為 5 | `("a b"~5)` |
-| `\&` `\|` `\!` `\~` `\(` `\)` | 這個字本身 | |
+| `a&b` | both must appear | `"a" AND "b"` |
+| `a\|b` | either one appears | `"a" OR "b"` |
+| `a!b` | a, but not b | `"a" NOT "b"` |
+| `(a\|b)&c` | parentheses are evaluated first | `("a" OR "b") AND "c"` |
+| `(a b ~)` | phrase with slop 20 (term positions, not characters) | `("a b"~20)` |
+| `(a b ~5)` | phrase with a custom slop of 5 | `("a b"~5)` |
+| `\&` `\|` `\!` `\~` `\(` `\)` | the literal character | |
 
-全形的 `＆｜！（）` 會自動當成半形。運算子照寫的順序送出去，不會自動排優先順序，`&` 和 `|` 混用時請加括號。
+Full-width `＆｜！（）` are treated as their half-width forms. Operators are emitted in the order written, with no precedence applied, so add parentheses whenever `&` and `|` are mixed.
 
-語法解析器是另一個獨立的 Rust crate，[es-keyword-query](crates/es-keyword-query)，原始碼一起放在這個 repo 裡。
+The parser is a separate Rust crate, [es-keyword-query](crates/es-keyword-query), whose source lives in this repository.
 
-## CSV 匯入
+## Unified workbench and Chinese analysis
 
-第一列是欄位名稱，`主題` 和 `關鍵字` 一定要有：
+`keyword-vault` is the main product. The same Cargo workspace maintains `es-keyword-query`, a library and CLI that works on its own and stays compatible with Rust 1.74. The compiler's public API and default output are unchanged. The [old repository](https://github.com/NatLee/es-keyword-query) now redirects here and is archived read-only as a historical entry point; its source and commit history are preserved.
+
+Anatomy offers raw/precise mode, a default slop, a grouped filter, the final query string and JSON export. **另存來源語法** saves only what is in the editor. To store a filter as part of the expression, press 套用篩選至草稿 (Apply filter to draft) first. The preview slop and raw options never rewrite an existing keyword.
+
+Traditional Chinese segmentation uses a pinned version of jieba with the large Traditional Chinese dictionary, supports normal/search modes, and accepts a custom dictionary deployed by the administrator. It is a local preview of how text splits into words, not an Elasticsearch analyzer: it never turns Chinese text into AND/OR automatically and does not change the existing substring search. Start with the [illustrated walkthrough](docs/compiler-workbench.md#實際操作圖解) for input, export and saving, then see the same page for the compatible API and segmentation settings.
+
+Accounts from the old compiler can be migrated with an offline dry run followed by an explicit apply. **Do not overwrite the Vault database with the old database.** Fingerprints, ID mapping, conflicts and backups are covered in [account migration](docs/compiler-migration.md).
+
+The image below was captured on a fresh, isolated temporary database with a custom dictionary, using a test administrator and synthetic expressions; no production account or customer data is involved. Implementation and verification notes are in [consolidation verification](docs/consolidation-verification.md), and the [capture script](docs/verify-consolidation.py) reproduces the desktop/phone, light/dark captures.
+
+![Unified compiler workbench](docs/images/consolidation-workbench-desktop-light.png)
+
+## CSV import
+
+The first row holds the column names. `主題` (topic) and `關鍵字` (expression) are required; the column names and scope values are in Chinese:
 
 ```csv
 主題,關鍵字,分享範圍,標籤
@@ -217,37 +283,66 @@ docker compose exec keyword-vault keyword-vault reset-password <帳號>
 電動車,(電動車|電動機車)&補助!二手,私人,交通
 ```
 
-`分享範圍` 是 `私人`、`群組` 或 `公開`，沒寫是私人；`標籤` 用 `;` 分開。匯出的檔案可以直接再匯入。
+`分享範圍` (sharing scope) is `私人` (private), `群組` (group) or `公開` (public), and defaults to private. `標籤` (tags) are separated with `;`. An exported file can be imported again as is.
 
-## 設定
+## Configuration
 
-設定使用環境變數；遠端首次初始化需要 `ACCESS_SETUP_TOKEN`，也可先用本機 CLI 建立管理員。用 docker compose 時寫在同一個資料夾的 `.env`。
+Configuration is done with environment variables. Remote first-time setup needs `ACCESS_SETUP_TOKEN`, or you can create the administrator with the local CLI beforehand. With Docker Compose, put the variables in `.env` in the same folder.
 
-| 變數 | 預設 | 說明 |
+| Variable | Default | Description |
 |---|---|---|
-| `KV_PORT` | `8686` | docker compose 對外的 port |
-| `KV_PUBLIC_URL` | | 外部看到的網址，例如 `https://keywords.example.com`。是 https 時登入 cookie 會加 `Secure`，也用來判斷寫入請求是不是同源 |
-| `KV_COOKIE_SECURE` | 看 `KV_PUBLIC_URL` | `true` / `false`，強制指定 cookie 要不要加 `Secure` |
-| `ACCESS_SETUP_TOKEN` | 未設定 | 32–512 字元的初始化權杖；遠端建立第一位管理員時必須提供，完成後可移除 |
-| `KV_SEGMENTATION_DICT` | 未設定 | 啟動時載入額外 UTF-8 中文詞典，格式與限制見斷詞文件 |
-| `KV_DEFAULT_SLOP` | `20` | `~` 後面沒寫數字時用的距離 |
-| `KV_BIND` | `0.0.0.0:8686` | 伺服器聽的位址 |
-| `KV_DATA_DIR` | `data`（映像檔裡是 `/app/data`） | 放 SQLite 資料庫的資料夾 |
-| `KV_DATABASE_PATH` | `<KV_DATA_DIR>/keyword-vault.db` | 資料庫檔案 |
-| `KV_STATIC_DIR` | `src/web/dist`（映像檔裡是 `/app/web`） | 前端檔案的位置 |
+| `KV_PORT` | `8686` | Port published by Docker Compose |
+| `KV_PUBLIC_URL` | | Externally visible URL, for example `https://keywords.example.com`. With https the session cookie gets `Secure`; it is also used to decide whether a write request is same-origin |
+| `KV_COOKIE_SECURE` | follows `KV_PUBLIC_URL` | `true` / `false`; forces whether the cookie gets `Secure` |
+| `ACCESS_SETUP_TOKEN` | unset | Setup token of 32–512 characters; required to create the first administrator remotely, and can be removed afterwards |
+| `KV_SEGMENTATION_DICT` | unset | Extra UTF-8 Chinese dictionary loaded at startup; format and limits are in the segmentation docs |
+| `KV_DEFAULT_SLOP` | `20` | Distance used when `~` is not followed by a number |
+| `KV_BIND` | `0.0.0.0:8686` | Address the server listens on |
+| `KV_DATA_DIR` | `data` (`/app/data` in the image) | Folder holding the SQLite database |
+| `KV_DATABASE_PATH` | `<KV_DATA_DIR>/keyword-vault.db` | Database file |
+| `KV_STATIC_DIR` | `src/web/dist` (`/app/web` in the image) | Location of the front-end files |
 
-資料在 `keyword-vault-data` volume。建議先停止服務再複製整個資料目錄；
-若要在線上備份，使用 SQLite backup API，避免漏掉 WAL 中尚未合併的資料。
+Data lives in the `keyword-vault-data` volume. The recommended backup is to stop the service and copy the whole data directory;
+for an online backup, use the SQLite backup API so that data still in the WAL is not missed.
 
-## 開發
+## Account linking, API and MCP
 
-需要 Rust（stable）、Node 24、pnpm。
+Sign in with your existing username and password, then open **連線與存取** (Connections & access). The API and MCP use the same accounts, the same owner/public/group visibility and the same expression length limit. A private keyword does not become visible just because the caller is an administrator, and removing someone from a group or disabling an account takes effect on the next call.
+
+The default URL is `http://127.0.0.1:8686`. Set `ACCESS_PUBLIC_URL` to the full origin the browser sees, including the port: it is used to build the issuer, resource and callback, and to decide what counts as same-origin. Use HTTPS in production, where cookies always get `Secure`. When developing with Vite, set `ACCESS_PUBLIC_URL=http://localhost:5173` on the back end; Vite forwards `/api`, `/oauth`, `/.well-known` and `/mcp` without rewriting the browser's Host.
+
+GitHub uses `ACCESS_GITHUB_CLIENT_ID` / `ACCESS_GITHUB_CLIENT_SECRET` and Google uses `ACCESS_GOOGLE_CLIENT_ID` / `ACCESS_GOOGLE_CLIENT_SECRET`. Register these two callback URLs with the providers:
+
+- `{origin}/oauth/callback/github`
+- `{origin}/oauth/callback/google`
+
+Provider sign-in only signs in accounts that are already linked: sign in with an existing account first, then link the provider under 連線與存取. It never creates an account and never merges by e-mail address. When a provider is not configured, its button is disabled with an explanation. The last remaining sign-in method cannot be unlinked.
+
+A personal key is created with a scope (`keywords:read` / `expressions:read`), an audience (`{origin}/api/v1` and/or `{origin}/mcp`) and an expiry. The secret is shown once; closing the panel removes it from the page, and it is never written to browser storage. Keys and OAuth grants are revoked on the same page. Only a cookie session can manage connections, applications and grants.
+
+The available operations are `search_keywords`, `get_keyword`, `inspect_expression`, `compare_expressions`, `inspect_workbench` and `analyze_expression`. The compiler-compatible operations `compile_query`, `inspect_query` and `extract_terms` additionally require the `queries:read` scope. The API takes `POST /api/v1/{operation}` with JSON arguments and `Authorization: Bearer <key or access token>`; the fixed schema is at `/api/v1/openapi.json`, and caller-supplied destination URLs or identity headers are not accepted. MCP is served at `/mcp` over Streamable HTTP, protocol version **2026-07-28**, and works with the discovery and tool calls of a standard SDK. OAuth clients discover the server through metadata and use authorization code + PKCE S256 with an exactly matching resource/audience. The content of the consent screen is decided by the server and cannot be altered in the browser. Administrators register approved applications and callback URLs under 連線與存取. Public dynamic client registration is off by default; set `ACCESS_DYNAMIC_CLIENT_REGISTRATION=true` only when you need it.
+
+Usage shows actual daily counts (UTC) over 7, 30 or 90 days, with outcome, channel and pending attempts. One real domain operation counts once, whether it came through the API or MCP; discovery, management actions and rejected credentials do not inflate the numbers. Detailed audit records are kept for 90 days and contain no key secrets, no tokens, and no operation arguments or results.
+
+<p align="center">
+  <img src="docs/images/access-02.png" alt="Usage and access log: date range, channel and outcome filters, daily counts and individual records" width="100%">
+</p>
+
+<p align="center">
+  <img src="docs/images/access-03.png" alt="Application consent screen: application name, requested permissions, target resource and requested duration" width="640">
+</p>
+
+These screens were captured locally with synthetic data and a test-only loopback provider (including Google OIDC signature verification). They do not mean anything has been registered with a real provider. Tests, screenshot sources and the items still to check at deployment are in the [access verification log](docs/access-verification.md).
+
+## Development
+
+Requires Rust (stable), Node 24 and pnpm.
 
 ```bash
-# 後端：http://127.0.0.1:8686
+# Back end: http://127.0.0.1:8686
 cargo run -p keyword-vault
 
-# 前端：http://localhost:5173，/api 會轉給後端
+# Front end: http://localhost:5173, /api is proxied to the back end (set KV_API_URL if its port differs)
 cd src/web && pnpm install && pnpm dev
 ```
 
@@ -258,101 +353,41 @@ cargo test --workspace --locked
 python3 scripts/check-compiler.py
 cargo run -p es-keyword-query --example build_atlas -- --check
 cd src/web && pnpm test && pnpm build
-bash docs/smoke-test.sh http://127.0.0.1:8686   # 對一個空的執行個體跑一輪
+python3 docs/audit-styles.py                      # style rules for spacing, font weight and shadows
+bash docs/smoke-test.sh http://127.0.0.1:8686   # one full pass against an empty instance
 ```
 
-API 文件在 [docs/api.md](docs/api.md)。
+Styles live in `src/web/src/index.css` (tokens for colour, type size and radius, plus shared components) and `src/web/src/styles/` (one file each for the shell, the cabinet, Anatomy and sign-in). Spacing is always a multiple of 4px, font weights are 400 or 600 only, and body text is never smaller than 13px.
 
-## 驗證與畫面重現
+The API reference is in [docs/api.md](docs/api.md).
 
-[典藏室設計與驗證](docs/query-cabinet.md) 記錄此版的分類導覽、字型來源與畫面驗證。
+## Verification and reproducing the screenshots
 
-原有語法庫與工作流程截圖來自內建的虛構 demo 資料；README 封面是獨立 HTML 插畫。下方統一工作台的實拍則使用全新暫存資料庫與自訂詞典，來源與步驟見[操作圖解](docs/compiler-workbench.md#實際操作圖解)。原有 demo 畫面可在隔離執行個體上重拍：
+Every image in this README can be retaken with the scripts in `docs/`. Run them only against an isolated demo or temporary database: they create test data and then delete it. They need Python Playwright. `capture-ui.py` uses Playwright's bundled Chromium (or the executable named in `PLAYWRIGHT_CHROMIUM_PATH`); the others can use your local Google Chrome with `PLAYWRIGHT_CHANNEL=chrome`.
 
 ```bash
 python -m pip install playwright
 python -m playwright install chromium
-KV_QA_URL=http://localhost:5173 KV_QA_PASSWORD='<demo password>' python docs/capture-ui.py
-KV_QA_URL=http://localhost:5173 KV_QA_PASSWORD='<demo password>' python docs/capture-insights.py
-KV_QA_URL=http://localhost:5173 KV_QA_PASSWORD='<demo password>' python docs/capture-workflow.py
+
+# Against an instance with the demo data loaded (dev server or production build)
+export KV_QA_URL=http://localhost:5173 KV_QA_PASSWORD='<demo password>'
+python docs/capture-ui.py         # screenshot-*: workbench, library, editor, detail, compare, guide, settings, phone
+python docs/capture-insights.py   # screenshot-inspector-*: Anatomy on desktop (light/dark) and phone
+python docs/capture-workflow.py   # workflow-01 to 03 and cover.png
+python docs/capture-motion.py     # feature-motion.webm, plus a check of computed spacing and font weights
+
+# Scripts that start their own temporary instance (run cargo build and pnpm build first)
+python docs/capture-first-login.py   # first-login-*, consolidation-first-login-*, access-login-unconfigured
+python docs/verify-registration.py   # registration-*: registration and approval flow, eight images
+python docs/verify-consolidation.py  # consolidation-workbench-*: unified workbench
 ```
 
-腳本會驗證登入、搜尋、收藏、新增、語法錯誤、手機導覽及登出，並更新畫面。
-三個腳本會新增測試語法後刪除，請只對 demo 資料庫執行。
-[語法解剖設計與驗證](docs/visual-insights.md) 包含結構 API 與新版互動流程。
-[設計與稽核記錄](docs/design-and-audit.md) 包含測試結果與限制。
+`capture-ui.py` also verifies sign-in, search, bookmarking, creating a keyword, the syntax error message, phone navigation and sign-out. The three Connections & access images (`access-01` to `03`) need a build with `test-support` and a local mock provider; the steps are in the [access verification log](docs/access-verification.md).
 
-<details><summary>手機語法庫</summary>
+- [Cabinet design and verification](docs/query-cabinet.md): category navigation, font sources and screen checks.
+- [Anatomy design and verification](docs/visual-insights.md): the structure API and interaction flow.
+- [Design and audit notes](docs/design-and-audit.md): test results and limitations.
 
-<img src="docs/images/screenshot-mobile-light.png" alt="手機版語法庫" width="390">
-
-</details>
-
-## Account connections, API and MCP
-
-Use the existing password setup/login and visit **連線與存取**. Existing account IDs, owner/public/group visibility and expression limits remain authoritative for API and MCP. A private record does not become visible simply because the caller is an administrator. Group removal and account disable take effect on the next invocation.
-
-The canonical default is `http://127.0.0.1:8686`. Set `ACCESS_PUBLIC_URL` to the exact browser origin, including its port. For Vite development use `ACCESS_PUBLIC_URL=http://localhost:5173` on the backend; Vite proxies `/api`, `/oauth`, `/.well-known` and `/mcp` without rewriting the browser Host.
-
-`ACCESS_PUBLIC_URL` is the canonical origin used for issuer, resource, callback and same-origin checks. Use HTTPS in deployment; HTTPS forces Secure cookies. Configure GitHub with `ACCESS_GITHUB_CLIENT_ID` / `ACCESS_GITHUB_CLIENT_SECRET`, and Google with `ACCESS_GOOGLE_CLIENT_ID` / `ACCESS_GOOGLE_CLIENT_SECRET`. Register these exact callback URLs with the providers:
-
-- `{origin}/oauth/callback/github`
-- `{origin}/oauth/callback/google`
-
-Sign into an existing local account first and link its provider identity in Connections. Provider login requires an existing binding; there is no automatic signup or email-based account merge. Missing provider configuration produces disabled native buttons with an explanation. Disconnecting cannot remove the final login method.
-
-Connections creates a personal key with explicit scope (`keywords:read / expressions:read`), audience (`{origin}/api/v1` and/or `{origin}/mcp`) and expiry. Copy its raw value once; closing the panel removes it from the UI, and it is never stored in browser storage. Revoke keys and OAuth grants from the same page. Only cookie sessions can manage connections, clients and consent.
-
-Domain operations are `search_keywords`, `get_keyword`, `inspect_expression`, `compare_expressions`, `inspect_workbench`, `analyze_expression`. Compiler compatibility operations `compile_query`, `inspect_query`, `extract_terms` require the separately selected `queries:read` scope. API calls use `POST /api/v1/{operation}`, JSON arguments and `Authorization: Bearer <key-or-access-token>`; `/api/v1/openapi.json` describes the fixed schemas. No caller-supplied destination URL or identity header is supported. MCP uses Streamable HTTP at `/mcp`, negotiated version **2026-07-28**, discovery and normal SDK tool calls (no custom initialize payload). OAuth clients discover metadata, use authorization code + PKCE S256, exact resource/audience and the native immutable consent form; administrators register approved client redirect URIs in Connections. Public dynamic registration is disabled by default; set `ACCESS_DYNAMIC_CLIENT_REGISTRATION=true` only when needed. Admin registration remains available.
-
-Usage shows real UTC daily counts for 7/30/90 days, outcomes, transports and pending attempts. A real domain operation records one attempt across API/MCP; discovery, management and rejected credentials do not inflate usage. Detailed audit retention is 90 days. Event payloads omit raw keys, tokens and domain arguments/results. Legacy HTTP spans record method and matched route patterns; access routes and internal dispatch avoid payload tracing.
-
-![Personal key metadata after the raw value was closed](docs/images/access-01.png)
-![Actual local API and MCP usage](docs/images/access-02.png)
-![Native OAuth consent](docs/images/access-03.png)
-
-These are real local workflows with synthetic domain data and the feature-gated loopback provider, including signed Google OIDC verification. They do not claim live provider registration. [Access verification and reproduction](docs/access-verification.md) records tests, screenshot provenance and remaining deployment checks.
-
-## 授權
+## License
 
 [MIT](LICENSE) © Nat Lee
-
-
-## 首次登入與建立管理員
-
-遠端部署先設定 32–512 字元的 `ACCESS_SETUP_TOKEN`，在表單中輸入同一個權杖；直接從真正 loopback socket 連線可免權杖，代理轉送的來源標頭不作為判斷依據。也可執行 `keyword-vault bootstrap <帳號>`，從 stdin 輸入密碼，離線建立第一位管理員。權杖和密碼不會印出。
-
-第一次開啟空白安裝時，首頁、登入頁和需要登入的頁面都會自動導向 `/first-login`。輸入 3–32 個英文字母、數字或 `. _ -` 的帳號、選填顯示名稱，以及 8–200 個字元的密碼與確認密碼，按「建立管理員」後即以新管理員身份進入工作空間。密碼不一致時不會送出請求。
-
-這個頁面只用來建立第一位管理員。有帳號的安裝會改顯示 `/login`；其他成員可由管理員新增，或依註冊設定自行申請。若另一位管理員已先完成設定，舊頁面會自動轉成登入。透過 OAuth 登入的合法本站授權流程會在建立帳號後接續進行。
-
-Docker 對外網址請維持 `KV_PUBLIC_URL` 與 `ACCESS_PUBLIC_URL` 同源。操作與實際瀏覽器驗證見 [首次登入驗證紀錄](docs/first-login-verification.md)。
-
-![首次登入頁](docs/images/first-login-1440-light.png)
-
-## 成員註冊與審核
-
-`/first-login` 只用來建立第一位管理員。後續成員可從登入頁的「註冊帳號」進入 `/register`；新安裝預設關閉註冊。管理員可在「設定 → 註冊與審核」選擇關閉、審核後開通，或開放立即註冊。關閉只停止新申請，仍可處理已送出的申請。
-
-密碼註冊包含確認密碼；帳號為 3–64 個英數字或 `. _ -`，密碼為 12–256 個字元，顯示名稱選填、最多 100 個字元。設定 Google／GitHub 後，註冊頁只顯示可用的供應商。第三方註冊會建立一般成員，不會依電子郵件合併既有帳號；原有第三方「登入」入口仍只登入已綁定的帳號。
-
-待審核或已拒絕的帳號無法進入工作區，也無法使用 API／MCP。管理員可依狀態分頁查看申請、核准或填寫原因後拒絕；下方處理紀錄保留申請、審核及註冊設定變更的時間與操作者。既有帳號的停用／啟用不會取代註冊審核。
-
-[註冊與審核驗證紀錄](docs/registration-verification.md) 提供測試範圍與實際瀏覽器截圖。
-
-實際 Chrome 畫面：[註冊頁・桌面淺色](docs/images/registration-register-desktop-light.png) · [管理員審核・手機深色](docs/images/registration-review-mobile-dark.png)。完整桌面／手機、淺色／深色共八張截圖見驗證紀錄。 可在建置後執行 `python docs/verify-registration.py --binary /path/to/binary` 重現完整流程；需安裝 Python Playwright 與 Google Chrome。
-
-
-## 統一工作台與中文分析
-
-`keyword-vault` 是主產品；同一個 Cargo workspace 維護可獨立使用、Rust 1.74 相容的 `es-keyword-query` 函式庫與 CLI。編譯器公用 API 和預設輸出保持不變。[舊 repo](https://github.com/NatLee/es-keyword-query) 已完成重新導向並封存為唯讀歷史入口；來源與提交歷史持續保留。
-
-語法解剖提供 raw／precise、預設 slop、分組篩選器、最終 query string 和 JSON 匯出。**另存來源語法**只保存編輯區內容；要把篩選條件保存進語法，先明確按「套用篩選至草稿」。預覽 slop 與 raw 選項不會改寫既有關鍵字。
-
-繁體中文斷詞使用固定版本 jieba 與繁體大詞典，支援 normal／search 和管理員部署的自訂詞典。它是本機字詞預覽，不等於 Elasticsearch analyzer；不會把中文自動拆成 AND／OR，也不改變原本的子字串搜尋。從[實際操作圖解](docs/compiler-workbench.md#實際操作圖解)開始輸入、匯出與另存，再查閱同頁的相容 API 與中文斷詞設定。
-
-舊編譯器帳號可用離線 dry-run 與明確 apply 移轉；**不要用舊資料庫覆蓋 Vault 資料庫**。指紋、ID 對照、衝突及備份流程見 [帳號移轉操作](docs/compiler-migration.md)。
-
-下圖為隔離的全新暫存資料庫與自訂詞典實拍，使用測試管理員及合成語法，沒有正式帳號或客戶資料。實作與驗證紀錄見 [整合驗證](docs/consolidation-verification.md)；可用[擷取腳本](docs/verify-consolidation.py)重現桌面／手機、淺色／深色操作截圖。
-
-![統一編譯工作台](docs/images/consolidation-workbench-desktop-light.png)

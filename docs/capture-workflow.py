@@ -65,7 +65,7 @@ with sync_playwright() as p:
     try:
         page.get_by_label('新語法名稱').fill('珍珠奶茶 · 去除廣告的口碑草稿')
         with page.expect_response(lambda response: response.url == BASE + '/api/keywords' and response.request.method == 'POST') as response:
-            page.get_by_role('button', name='另存私人語法').click()
+            page.get_by_role('button', name='另存來源語法').click()
         assert response.value.ok
         saved_id = response.value.json()['id']
         link = page.get_by_role('link', name='開啟新語法 →')

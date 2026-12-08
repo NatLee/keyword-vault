@@ -1,7 +1,6 @@
 import {
   ArrowRight,
   BookOpen,
-  FlaskConical,
   RotateCcw,
   Save,
   Search,
@@ -122,20 +121,12 @@ export function Inspector() {
       <div className="inspection-title">
         <div>
           <span className="eyebrow">
-            THE ANNOTATION DESK / 典藏・拆解・推敲
+            語法推敲桌
           </span>
           <h1>
             把語法拆開，<em>看懂每一層。</em>
           </h1>
           <p>從典藏索引抽出一份語法，在這張推敲桌上留下新想法。</p>
-        </div>
-        <div className="inspection-stamp">
-          <FlaskConical />
-          <span>
-            ANNOTATION
-            <br />
-            WORKING COPY
-          </span>
         </div>
       </div>
       <div className="inspection-workspace">
@@ -265,7 +256,7 @@ export function Inspector() {
             }}
           >
             <div>
-              <span className="eyebrow">03 / KEEP THE GOOD VERSION</span>
+              <span className="eyebrow">03 / 留下好版本</span>
               <h2>把這個想法，留在語法庫。</h2>
               <p>另存私人副本，確認後再從詳情頁分享給團隊。預覽設定與篩選條件不會存入來源語法。未指定距離的 ~ 仍使用伺服器預設值。</p>
             </div>

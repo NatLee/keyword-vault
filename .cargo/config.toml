@@ -1,0 +1,7 @@
+# Applies to every crate in this repository (cargo reads config from the
+# working directory upward, so the repository root covers the whole workspace).
+#
+# Incremental compilation is off: its caches under target/ filled the
+# development machine's disk. Release builds (Docker) were never incremental.
+[build]
+incremental = false

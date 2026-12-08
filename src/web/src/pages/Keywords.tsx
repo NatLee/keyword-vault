@@ -97,7 +97,6 @@ function KeywordRow({
       className={`keyword-record ${keyword.is_combination ? "is-combination" : ""} flex gap-3 px-4 py-4 sm:px-5`}
     >
       <span className="record-index" aria-hidden="true">
-        <small>{keyword.is_combination ? "COMPOSED" : "MANUSCRIPT"}</small>
         {String(keyword.id).padStart(3, "0")}
       </span>
       <div className="min-w-0 flex-1">
@@ -228,7 +227,7 @@ export function Keywords() {
         }
       />
 
-      <div className="library-filters card mb-5 flex flex-col gap-4 p-3 sm:p-4">
+      <div className="library-filters mb-6 flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <label className="relative min-w-52 flex-1">
             <span className="visually-hidden">搜尋</span>
@@ -261,9 +260,9 @@ export function Keywords() {
             <option value="theme">主題</option>
           </select>
         </div>
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
           <div
-            className="flex rounded bg-zinc-100 p-1 text-sm dark:bg-zinc-800"
+            className="segmented"
             role="tablist"
             aria-label="範圍"
           >
@@ -273,17 +272,12 @@ export function Keywords() {
                 role="tab"
                 aria-selected={filter.scope === s.value}
                 onClick={() => update({ scope: s.value })}
-                className={`rounded px-3 py-1 transition-colors ${
-                  filter.scope === s.value
-                    ? "bg-white font-semibold text-brand-700 shadow-none dark:bg-zinc-950 dark:text-brand-300"
-                    : "text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-100"
-                }`}
               >
                 {s.label}
               </button>
             ))}
           </div>
-          <div className="archive-view" role="group" aria-label="檢視方式">
+          <div className="archive-view segmented" role="group" aria-label="檢視方式">
             <button
               aria-pressed={view === "cards"}
               onClick={() => setView("cards")}
@@ -303,7 +297,6 @@ export function Keywords() {
       <div className="catalogue-layout">
         <aside className="subject-index">
           <div className="subject-index-title">
-            <span>SUBJECT INDEX</span>
             <h2>主題分冊</h2>
             <small>依你可讀取的語法編目</small>
           </div>
@@ -356,7 +349,7 @@ export function Keywords() {
               className={`catalogue ${view === "cards" ? "card-view" : "list-view"} ${loading ? "opacity-70" : ""}`}
             >
               <div className="library-caption">
-                <span>CATALOGUE / {filter.tag || "全部館藏"}</span>
+                <span>{filter.tag ? `分冊：${filter.tag}` : "全部館藏"}</span>
                 <span>
                   {data.total.toLocaleString()} 個語法 /{" "}
                   {filter.sort === "theme"
