@@ -2,6 +2,14 @@ Decisions and the reasons for them, newest first. Read before revisiting a desig
 
 # Decisions
 
+## 2026-12-09: documentation images re-captured
+
+The owner saw README screenshots on GitHub that did not match the new version.
+
+- **Cover redrawn, not kept.** The old cover depicted the pre-refresh look: English monospace captions and a dark cabinet. The new `docs/images/src/cover.html` uses the current light tokens, the 工作台 drawer panel and a 語法庫 index card with Chinese labels. It keeps the English tagline "Good queries. Worth keeping." because both READMEs use it as the image's alt text.
+- **No patched states.** The setup-token first-login images now come from a real server state (a throwaway token plus a `[::ffff:127.0.0.1]` bind), and the motion clip is a real Playwright recording (scratch ffmpeg shim). Browser-side response patches and frame re-encodes are no longer used.
+- **Vendored compiler docs mirror upstream.** `crates/es-keyword-query/docs/` is kept byte-identical to the archived es-keyword-query repository's docs; it is synced from there, not re-captured here.
+
 ## 2026-12-08: tooling and documentation
 
 - **Incremental Rust builds off** (`.cargo/config.toml`, plus `CARGO_INCREMENTAL=0` in `scripts/check-compiler-msrv.sh`, which builds a copy outside the repo). The owner's rule: incremental caches in `target/` filled the development machine's disk. Run `cargo clean` after a work session.

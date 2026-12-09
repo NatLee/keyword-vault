@@ -10,21 +10,26 @@
   --coral: #ff927c;
   --paper: #1458f5;
   --paperink: #fff;
-  --grid: #6382a614;
+  --grid: #6382a60d;
+  --radius: 8px;
+  --radius-lg: 12px;
+  --sans: "Avenir Next", "Segoe UI", "PingFang TC", "Noto Sans TC", Verdana,
+    sans-serif;
+  --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   color-scheme: dark;
 }
 html.light {
-  --bg: #eef2fa;
+  --bg: #f4f6fb;
   --panel: #fff;
-  --panel2: #e3eafa;
+  --panel2: #e6edff;
   --ink: #14213f;
-  --muted: #596a88;
-  --line: #b9c7e1;
+  --muted: #52607a;
+  --line: #d3dcee;
   --mint: #164fe5;
   --coral: #b23a2a;
   --paper: #184ee2;
   --paperink: #fff;
-  --grid: #254db00d;
+  --grid: #254db008;
   color-scheme: light;
 }
 * {
@@ -35,9 +40,7 @@ body {
   background: var(--bg);
   color: var(--ink);
   font:
-    14px/1.6 "Avenir Next",
-    Verdana,
-    sans-serif;
+    15px/1.6 var(--sans);
 }
 button,
 select,
@@ -48,22 +51,21 @@ pre,
 .tiny-rule,
 .masthead,
 .ledger,
-.atlas-notice,
 .diagram-footer,
-.filter-row,
 footer,
 .production-line,
 .schematic-label,
 .schematic-foot,
 .intro-subline {
-  font-family: "SFMono-Regular", Consolas, monospace;
+  font-family: var(--mono);
 }
 button,
 select {
-  font-size: 11px;
+  font-size: 13px;
   color: var(--ink);
   background: var(--panel);
   border: 1px solid var(--line);
+  border-radius: var(--radius);
   padding: 12px;
   cursor: pointer;
 }
@@ -104,7 +106,7 @@ h2 {
   gap: 32px;
   border-bottom: 1px solid var(--line);
   padding: 16px 24px;
-  font-size: 12px;
+  font-size: 13px;
 }
 .brand {
   text-decoration: none;
@@ -118,14 +120,15 @@ h2 {
   color: #fff;
   align-items: center;
   justify-content: center;
-  font-size: 22px;
+  font-size: 20px;
+  border-radius: var(--radius);
   margin-right: 12px;
 }
 .edition {
   margin-left: auto;
   letter-spacing: 0.12em;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 13px;
 }
 .masthead button {
   border: 0;
@@ -146,12 +149,12 @@ main {
 .eyebrow,
 .panel-kicker,
 .tiny-rule {
-  font-size: 11px;
+  font-size: 13px;
   letter-spacing: 0.13em;
   color: var(--muted);
 }
 .intro h1 {
-  font-family: "Avenir Next", Verdana, sans-serif;
+  font-family: var(--sans);
   text-transform: uppercase;
   font-size: clamp(32px, 4vw, 48px);
   font-weight: 600;
@@ -167,10 +170,10 @@ main {
   display: flex;
   gap: 28px;
   letter-spacing: 0.18em;
-  font-size: 11px;
+  font-size: 13px;
 }
 .intro-subline span:first-child {
-  font-size: 12px;
+  font-size: 13px;
 }
 .foundry-schematic {
   color: #e8efff;
@@ -179,28 +182,23 @@ main {
   position: relative;
   padding: 20px 28px;
   min-height: 276px;
-  background-image:
-    linear-gradient(#ffffff10 1px, transparent 1px),
-    linear-gradient(90deg, #ffffff10 1px, transparent 1px);
-  background-size: 24px 24px;
-  box-shadow: none;
+  border-radius: var(--radius-lg);
 }
 .schematic-label {
   display: flex;
   justify-content: space-between;
-  font-size: 11px;
+  font-size: 13px;
   letter-spacing: 0.1em;
 }
 .schematic-input {
   font:
-    22px "SFMono-Regular",
-    Consolas,
-    monospace;
+    22px var(--mono);
   border: 1px solid #96b0ff;
   margin: 28px 20px 24px;
   padding: 12px;
   text-align: center;
   background: #164ee5;
+  border-radius: var(--radius);
 }
 .schematic-input span {
   color: #bbf1ff;
@@ -211,7 +209,7 @@ main {
   justify-content: center;
   gap: 0;
   align-items: center;
-  font: 14px monospace;
+  font: 14px var(--mono);
   position: relative;
 }
 .circuit-branches > span {
@@ -222,7 +220,7 @@ main {
   background: #164ee5;
 }
 .circuit-branches b {
-  font-size: 11px;
+  font-size: 13px;
   border-block: 1px solid #96b0ff;
   padding: 8px 32px;
 }
@@ -233,7 +231,7 @@ main {
   margin: 0 auto 20px;
   padding-top: 16px;
   gap: 12px;
-  font: 12px monospace;
+  font: 13px var(--mono);
   position: relative;
 }
 .circuit-output:before {
@@ -245,12 +243,12 @@ main {
   border-left: 1px solid #96b0ff;
 }
 .circuit-output > span {
-  font-size: 11px;
+  font-size: 13px;
   border: 1px solid #96b0ff;
   padding: 4px 8px;
 }
 .schematic-foot {
-  font-size: 11px;
+  font-size: 13px;
   letter-spacing: 0.15em;
   display: flex;
   gap: 8px;
@@ -283,17 +281,16 @@ main {
   padding-left: 0;
 }
 .production-line small {
-  font-size: 11px;
+  font-size: 13px;
   color: var(--muted);
   letter-spacing: 0.1em;
 }
 .production-line strong {
   font:
-    600 20px "Avenir Next",
-    sans-serif;
+    600 20px var(--sans);
 }
 .production-line span {
-  font-size: 11px;
+  font-size: 13px;
   color: var(--muted);
   margin-top: 4px;
 }
@@ -306,7 +303,7 @@ main {
   display: flex;
   gap: 12px;
   align-items: center;
-  font-size: 11px;
+  font-size: 13px;
   padding: 20px 0;
   color: var(--muted);
 }
@@ -317,8 +314,10 @@ main {
 }
 .atlas {
   display: grid;
-  grid-template-columns: 210px minmax(0, 1fr) 226px;
+  grid-template-columns: 240px minmax(0, 1fr) 280px;
   border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
   min-height: 660px;
 }
 .specimen-drawer {
@@ -337,18 +336,19 @@ main {
 }
 .specimens button {
   border: 0;
+  border-radius: 0;
   border-bottom: 1px solid var(--line);
   display: flex;
   text-align: left;
   align-items: center;
   gap: 12px;
   padding: 16px 16px;
-  font-size: 11px;
+  font-size: 13px;
   transition: background 0.15s;
 }
 .specimens button > span {
   color: var(--muted);
-  font-size: 11px;
+  font-size: 13px;
 }
 .specimens button[aria-pressed="true"] {
   background: var(--paper);
@@ -367,7 +367,7 @@ main {
 .cli-link {
   margin: auto 16px 20px;
   padding-top: 20px;
-  font: 11px monospace;
+  font: 13px var(--mono);
   text-decoration: none;
   color: var(--mint);
 }
@@ -388,28 +388,29 @@ main {
   margin: 4px 0 0;
 }
 .mode-label {
-  font: 11px monospace;
+  font: 13px var(--mono);
   display: flex;
   flex-direction: column;
   gap: 8px;
   color: var(--muted);
 }
 .mode-label select {
-  max-width: 175px;
-  font-size: 11px;
+  max-width: 232px;
+  font-size: 13px;
   padding: 8px;
 }
 .input-strip {
   margin: 0 24px;
   border: 1px solid var(--line);
   border-left: 3px solid var(--mint);
+  border-radius: var(--radius);
   padding: 16px;
   display: flex;
   gap: 20px;
   background: var(--panel);
 }
 .input-strip > span {
-  font: 11px monospace;
+  font: 13px var(--mono);
   color: var(--muted);
   padding-top: 4px;
 }
@@ -418,7 +419,7 @@ main {
   line-height: 1.5;
 }
 .specimen-note {
-  font-size: 11px;
+  font-size: 13px;
   color: var(--muted);
   padding: 12px 24px 8px;
   min-height: 60px;
@@ -432,11 +433,12 @@ main {
 }
 .stages button {
   border: 0;
+  border-radius: 0;
   border-bottom: 2px solid transparent;
   background: transparent;
   padding: 12px 0;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 13px;
 }
 .stages button > span {
   margin-left: 8px;
@@ -472,7 +474,7 @@ main {
 }
 .root-node {
   fill: var(--muted);
-  font: 11px monospace;
+  font: 12px var(--mono);
 }
 .node {
   cursor: pointer;
@@ -485,7 +487,7 @@ main {
 }
 .node text {
   fill: var(--ink);
-  font: 11px monospace;
+  font: 12px var(--mono);
 }
 .node .node-kind {
   fill: var(--muted);
@@ -517,7 +519,7 @@ main {
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 8px;
-  font-size: 11px;
+  font-size: 13px;
   color: var(--muted);
 }
 .diagram-footer i {
@@ -543,9 +545,7 @@ main {
 }
 .clause-number {
   font:
-    52px/1.2 "Avenir Next",
-    Verdana,
-    sans-serif;
+    44px/1.2 var(--sans);
   color: var(--mint);
   margin: 28px 0 8px;
 }
@@ -564,25 +564,26 @@ main {
   margin: 24px 0 16px;
 }
 .clause-meta dt {
-  font: 11px monospace;
+  font: 13px var(--mono);
   color: var(--muted);
   letter-spacing: 0.1em;
 }
 .clause-meta dd {
   margin: 8px 0 0;
-  font: 11px monospace;
+  font: 13px var(--mono);
 }
 .clause-output {
   background: var(--bg);
   border: 1px solid var(--line);
+  border-radius: var(--radius);
   padding: 12px;
-  font-size: 11px;
+  font-size: 13px;
 }
 #clause-notes > p,
 .inspector-foot p {
-  font-size: 11px;
+  font-size: 13px;
   color: var(--muted);
-  line-height: 1.8;
+  line-height: 1.6;
 }
 .inspector-foot {
   margin-top: auto;
@@ -593,7 +594,7 @@ main {
   width: 100%;
 }
 .stage-explanation > span {
-  font: 11px monospace;
+  font: 13px var(--mono);
   color: var(--mint);
 }
 .stage-explanation pre {
@@ -602,20 +603,20 @@ main {
   margin: 24px 0;
 }
 .stage-explanation p {
-  font-size: 11px;
+  font-size: 13px;
   color: var(--muted);
   max-width: 480px;
 }
 .error-pane {
   padding: 36px;
   color: var(--coral);
-  font-family: monospace;
+  font-family: var(--mono);
 }
 .error-pane h3 {
   font-size: 23px;
 }
 .error-pane p {
-  font-size: 12px;
+  font-size: 13px;
 }
 .output-workbench {
   margin-top: 28px;
@@ -623,17 +624,7 @@ main {
   color: var(--paperink);
   padding: 28px 32px;
   position: relative;
-}
-.output-workbench:before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: repeating-linear-gradient(
-    135deg,
-    #ffffff08 0 1px,
-    transparent 1px 8px
-  );
-  pointer-events: none;
+  border-radius: var(--radius-lg);
 }
 .output-workbench > * {
   position: relative;
@@ -659,7 +650,7 @@ main {
   background: #fff;
   color: #1843a2;
   border: 0;
-  font-size: 11px;
+  font-size: 13px;
   padding: 12px;
 }
 .filter-row {
@@ -667,28 +658,29 @@ main {
   align-items: center;
   flex-wrap: wrap;
   gap: 12px;
-  font-size: 11px;
+  font-size: 13px;
 }
 .filter-row select {
   background: #0f3bb9;
   color: #fff;
   border: 1px solid #7c9ff3;
-  font-size: 11px;
+  font-size: 13px;
 }
 .filter-row > span {
   color: #c6d6ff;
-  font-size: 11px;
+  font-size: 13px;
 }
 .output-workbench pre {
   font-size: 18px;
   line-height: 1.7;
   padding: 24px;
-  border: 1px solid #ffffff50;
+  border: 1px solid #ffffff40;
+  border-radius: var(--radius);
   background: #0a298532;
   margin: 20px 0 0;
 }
 .output-workbench #copy-status {
-  font: 11px monospace;
+  font: 13px var(--mono);
   margin: 8px 0 0;
   min-height: 16px;
 }
@@ -707,6 +699,8 @@ main {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--panel);
 }
 .operator-grid > div {
   padding: 16px 16px;
@@ -717,34 +711,35 @@ main {
 }
 .operator-grid b {
   display: block;
-  font: 45px monospace;
+  font: 44px var(--mono);
   color: var(--mint);
 }
 .operator-grid span {
-  font: 11px monospace;
+  font: 13px var(--mono);
   color: var(--muted);
 }
 .operator-grid p {
-  font-size: 11px;
+  font-size: 13px;
   margin: 8px 0;
 }
 .local-cli > p {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--muted);
 }
 .local-cli pre {
   background: var(--panel);
-  border-left: 2px solid var(--mint);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
   padding: 20px;
-  font-size: 11px;
+  font-size: 13px;
   line-height: 1.8;
 }
 .local-cli a {
-  font-size: 11px;
+  font-size: 13px;
   color: var(--mint);
 }
 .local-cli .footnote {
-  font-size: 11px;
+  font-size: 13px;
   margin-top: 20px;
 }
 footer {
@@ -753,13 +748,13 @@ footer {
   display: flex;
   justify-content: space-between;
   gap: 20px;
-  font-size: 11px;
+  font-size: 13px;
   letter-spacing: 0.08em;
   color: var(--muted);
 }
 @media (min-width: 1700px) {
   .atlas {
-    grid-template-columns: 240px minmax(0, 1fr) 280px;
+    grid-template-columns: 264px minmax(0, 1fr) 320px;
   }
 }
 @media (max-width: 1100px) {
@@ -801,23 +796,23 @@ footer {
     margin-inline: 0;
   }
   .intro h1 {
-    font-size: 8vw;
+    font-size: clamp(32px, 4.4vw, 48px);
   }
   .specimen-heading {
     align-items: start;
   }
   .mode-label select {
-    width: 145px;
+    width: 208px;
   }
   .edition {
-    font-size: 11px;
+    font-size: 13px;
   }
 }
 @media (max-width: 700px) {
   .masthead {
     padding: 12px 24px;
     gap: 12px;
-    font-size: 11px;
+    font-size: 13px;
   }
   .brand > span {
     width: 30px;
@@ -830,7 +825,7 @@ footer {
   }
   .masthead button {
     margin-left: auto;
-    font-size: 11px;
+    font-size: 13px;
     padding: 4px;
   }
   main {
@@ -846,7 +841,7 @@ footer {
     margin-block: 20px;
   }
   .intro-subline {
-    font-size: 11px;
+    font-size: 13px;
     gap: 16px;
   }
   .foundry-schematic {
@@ -879,12 +874,12 @@ footer {
     font-size: 18px;
   }
   .production-line span {
-    font-size: 11px;
+    font-size: 13px;
   }
   .atlas-notice {
     flex-wrap: wrap;
     gap: 8px;
-    font-size: 11px;
+    font-size: 13px;
   }
   .atlas-notice > span:last-child {
     width: 100%;
@@ -904,7 +899,7 @@ footer {
   .specimens button {
     padding: 12px;
     gap: 8px;
-    font-size: 11px;
+    font-size: 13px;
   }
   .specimens button:nth-child(odd) {
     border-right: 1px solid var(--line);
@@ -924,14 +919,14 @@ footer {
     font-size: 20px;
   }
   .specimen-heading .panel-kicker {
-    font-size: 11px;
+    font-size: 13px;
   }
   .mode-label {
-    font-size: 11px;
+    font-size: 13px;
   }
   .mode-label select {
-    max-width: 128px;
-    font-size: 11px;
+    max-width: 168px;
+    font-size: 13px;
     padding: 8px;
   }
   .input-strip {
@@ -944,13 +939,13 @@ footer {
   }
   .specimen-note {
     padding: 12px 16px;
-    font-size: 11px;
+    font-size: 13px;
   }
   .stages {
     padding: 0 16px;
   }
   .stages button {
-    font-size: 11px;
+    font-size: 13px;
   }
   .stages button span {
     margin-left: 4px;
@@ -1000,7 +995,7 @@ footer {
     margin: 8px 0 20px;
   }
   .output-actions button {
-    font-size: 11px;
+    font-size: 13px;
     padding: 12px;
   }
   .filter-row {
@@ -1031,18 +1026,18 @@ footer {
     font-size: 35px;
   }
   .operator-grid p {
-    font-size: 11px;
+    font-size: 13px;
   }
   footer {
     flex-wrap: wrap;
     padding: 20px 24px;
-    font-size: 11px;
+    font-size: 13px;
   }
   .intro-subline {
     justify-content: space-between;
   }
   .diagram-footer {
-    font-size: 11px;
+    font-size: 13px;
   }
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -1070,7 +1065,7 @@ footer {
 }
 .production-line [aria-current="step"] small:before {
   content: "● ";
-  font-size: 11px;
+  font-size: 13px;
   color: var(--mint);
 }
 
@@ -1079,8 +1074,38 @@ footer {
 }
 /* Typography roles retain two real system-font weights. */
 b, strong, h1, h2, h3, h4, h5, h6 { font-weight: 600; }
-.output-workbench { border-top: 4px solid var(--mint); }
 .field-guide { border-top: 1px solid var(--line); margin-top: 48px; }
 
 .lucide { vertical-align: middle; flex-shrink: 0; }
 .output-actions button, .cli-link { display: inline-flex; align-items: center; gap: 8px; }
+
+/* Archive notice: this compiler now lives in Keyword Vault. */
+.moved-notice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: center;
+  padding: 12px 24px;
+  background: var(--panel2);
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+.moved-notice strong {
+  color: var(--mint);
+}
+.moved-notice a {
+  color: var(--mint);
+  text-underline-offset: 3px;
+}
+.atlas-notice > span:last-child,
+.filter-row > span,
+.specimen-note,
+.stage-explanation p {
+  font-family: var(--sans);
+}
+.specimen-note,
+.stage-explanation p,
+.local-cli > p,
+.operator-grid p {
+  font-size: 14px;
+}

@@ -23,7 +23,7 @@ class Callback(BaseHTTPRequestHandler):
    self.send_response(204);self.end_headers();return
   callbacks.put(parse_qs(urlparse(self.path).query));self.send_response(200);self.send_header('content-type','text/plain');self.end_headers();self.wfile.write(b'Local review client received the authorization response. No codes are displayed.')
  def log_message(self,*_args):pass
-server=HTTPServer(('127.0.0.1',0),Callback);threading.Thread(target=server.serve_forever,daemon=True).start()
+server=HTTPServer(('127.0.0.1',int(os.environ.get('ACCESS_CAPTURE_CALLBACK_PORT','0'))),Callback);threading.Thread(target=server.serve_forever,daemon=True).start()
 redirect=f'http://127.0.0.1:{server.server_port}/callback'
 operation='compile_query' if ES else 'inspect_expression'
 arguments={'expression':'SensitiveAccessCanary'}
@@ -44,7 +44,7 @@ def shot(page,number,target):
 
 try:
  with sync_playwright() as p:
-  browser=p.chromium.launch(channel='chrome');context=browser.new_context(viewport={'width':1440,'height':1080},color_scheme='light',reduced_motion='reduce');page=context.new_page();page.on('pageerror',lambda e:errors.append(str(e)))
+  browser=p.chromium.launch(**({'executable_path':os.environ['PLAYWRIGHT_CHROMIUM_PATH']} if os.environ.get('PLAYWRIGHT_CHROMIUM_PATH') else {'channel':'chrome'}));context=browser.new_context(viewport={'width':1440,'height':1080},color_scheme='light',reduced_motion='reduce');page=context.new_page();page.on('pageerror',lambda e:errors.append(str(e)))
   page.goto(BASE,wait_until='networkidle');page.get_by_label('Username' if ES else '帳號',exact=True).fill('demo');page.get_by_label('Password' if ES else '密碼',exact=True).fill(PASSWORD_FILE.read_text());
   with page.expect_response(lambda r:r.url==BASE+'/api/auth/login' and r.request.method=='POST') as signed_in:
    page.get_by_role('button',name='Sign in' if ES else '登入',exact=True).click()

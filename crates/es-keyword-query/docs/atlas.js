@@ -115,6 +115,8 @@
       "aria-label": "Parsed grouping diagram",
     });
     drawing.style.height = height + "px";
+    // Keep node labels legible on narrow screens: the panel scrolls instead.
+    drawing.style.minWidth = Math.round(width * 0.8) + "px";
     const rootX = width / 2;
     const root = svg("g", { class: "root-node" });
     root.append(

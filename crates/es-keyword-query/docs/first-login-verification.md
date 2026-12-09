@@ -11,7 +11,9 @@ The checked-in images below come from actual Google Chrome sessions against a ne
 <img src="images/first-login-light-390.png" alt="Empty first-login form, light, 390px" width="390">
 <img src="images/first-login-dark-390.png" alt="Empty first-login form, dark, 390px" width="390">
 
-The Docker capture uses the freshly rebuilt production image and a real nonloopback connection. It shows the empty deployment-code field before any credentials were entered:
+The dark-theme images were re-captured on 2026-12-08 with CSS transitions finished before each capture; the earlier ones had caught the primary button half-way through the switch to the dark palette.
+
+The token-protected capture shows the empty deployment-code field before any credentials were entered. It was first taken from the freshly rebuilt production image over a real nonloopback connection. After the 2026-12-08 interface refresh it was re-captured without Docker: the native binary ran with the container's environment and listened on loopback only, and a loopback forwarder opened its upstream connections from a non-loopback local address, so the server saw the same kind of nonloopback peer as behind Docker's port publishing. The same `docker_checks` assertions passed: locked without a configured code, 403 for a missing or wrong code, setup with the right code, 409 afterwards. The Docker image itself was not rebuilt in that round.
 
 ![Empty token-protected Docker first-login form](images/first-login-docker-token.png)
 

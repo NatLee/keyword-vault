@@ -19,7 +19,7 @@ def settle(page):
 
 
 with sync_playwright() as p:
-    browser = p.chromium.launch(headless=True, channel=os.environ.get('PLAYWRIGHT_CHANNEL'))
+    browser = p.chromium.launch(headless=True, channel=os.environ.get('PLAYWRIGHT_CHANNEL'), executable_path=os.environ.get('PLAYWRIGHT_CHROMIUM_PATH'))
     context = browser.new_context(viewport={'width': 1440, 'height': 1100}, reduced_motion='reduce', accept_downloads=True)
     context.add_init_script("localStorage.setItem('atlas-theme', 'light')")
     page = context.new_page()

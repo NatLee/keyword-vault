@@ -23,15 +23,16 @@ CHECK_STYLE="""() => {
  return [...new Set(issues)];
 }"""
 with sync_playwright() as p:
- browser=p.chromium.launch(headless=True,channel=os.environ.get('PLAYWRIGHT_CHANNEL','chrome'))
+ browser=p.chromium.launch(headless=True,**({'executable_path':os.environ['PLAYWRIGHT_CHROMIUM_PATH']} if os.environ.get('PLAYWRIGHT_CHROMIUM_PATH') else {'channel':os.environ.get('PLAYWRIGHT_CHANNEL','chrome')}))
  ERR=[]
  state={}
  URL=os.environ.get('ES_QA_URL','http://127.0.0.1:15379/docs/index.html')
  with tempfile.TemporaryDirectory() as videos:
   ctx=browser.new_context(viewport={'width':1440,'height':1000},record_video_dir=videos,record_video_size={'width':1440,'height':1000},reduced_motion='no-preference',**state)
+  # Choose the light theme before the first paint so the clip does not open on the dark default.
+  ctx.add_init_script("localStorage.setItem('atlas-theme','light')")
   page=ctx.new_page(); page.on('pageerror',lambda e:ERR.append(str(e)))
   page.goto(URL,wait_until='networkidle')
-  page.evaluate("localStorage.setItem('atlas-theme','light')"); page.reload(wait_until='networkidle')
   page.evaluate("window.scrollTo(0,document.querySelector('.atlas').getBoundingClientRect().top+scrollY-16)")
   page.wait_for_timeout(500)
   page.get_by_role('tab',name='00 Source').click(); page.wait_for_timeout(700)
@@ -45,18 +46,25 @@ with sync_playwright() as p:
   # Inspect authored spacing together with browser-computed inherited/default styles.
   styles=page.evaluate(CHECK_STYLE)
   assert not styles, styles[:30]
-  for width in [1440,390]:
-   page.set_viewport_size({'width':width,'height':1000 if width==1440 else 844})
-   assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), f'overflow {width}'
-  page.emulate_media(reduced_motion='reduce')
-  page.get_by_role('tab',name='02 Structure').click()
-  page.get_by_role('button',name='Clause 2: tea',exact=True).click()
-  expect(page.locator('.clause-label')).to_have_text('tea')
-  assert page.locator('#clause-notes .clause-label').evaluate('el=>getComputedStyle(el).animationName')=='none'
   assert not ERR, ERR
   video=page.video
   ctx.close()
   shutil.copyfile(video.path(),OUT/'feature-motion.webm')
+ # Responsive and reduced-motion checks run unrecorded, so the clip ends on the compiled result.
+ ctx=browser.new_context(viewport={'width':1440,'height':1000},reduced_motion='no-preference')
+ page=ctx.new_page(); page.on('pageerror',lambda e:ERR.append(str(e)))
+ page.goto(URL,wait_until='networkidle')
+ page.evaluate("localStorage.setItem('atlas-theme','light')"); page.reload(wait_until='networkidle')
+ for width in [1440,390]:
+  page.set_viewport_size({'width':width,'height':1000 if width==1440 else 844})
+  assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), f'overflow {width}'
+ page.emulate_media(reduced_motion='reduce')
+ page.get_by_role('tab',name='02 Structure').click()
+ page.get_by_role('button',name='Clause 2: tea',exact=True).click()
+ expect(page.locator('.clause-label')).to_have_text('tea')
+ assert page.locator('#clause-notes .clause-label').evaluate('el=>getComputedStyle(el).animationName')=='none'
+ assert not ERR, ERR
+ ctx.close()
  audit=browser.new_context(viewport={'width':1440,'height':1000},reduced_motion='reduce')
  check=audit.new_page();check.goto(URL)
  for theme in ['light','dark']:

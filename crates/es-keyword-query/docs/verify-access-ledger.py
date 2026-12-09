@@ -18,7 +18,7 @@ def payload(query,cursor=False):
  return dict(items=[event],next_cursor=None if cursor else 'cursor-'+owner+'-'+transport)
 def respond(route,data):route.fulfill(status=200,content_type='application/json',body=json.dumps(data))
 with sync_playwright() as p:
- browser=p.chromium.launch(channel='chrome');ctx=browser.new_context();page=ctx.new_page();page.goto(BASE+'/login')
+ browser=p.chromium.launch(**({'executable_path':os.environ['PLAYWRIGHT_CHROMIUM_PATH']} if os.environ.get('PLAYWRIGHT_CHROMIUM_PATH') else {'channel':'chrome'}));ctx=browser.new_context();page=ctx.new_page();page.goto(BASE+'/login')
  page.get_by_label('Username' if ES else '帳號',exact=True).fill('demo');page.get_by_label('Password' if ES else '密碼',exact=True).fill(password)
  page.get_by_role('button',name='Sign in' if ES else '登入',exact=True).click();expect(page.get_by_role('button',name='Sign out' if ES else '登出',exact=True)).to_be_visible();state=ctx.storage_state();ctx.close()
  cases=['reload','pagination','draft','duplicate'] if args.case=='all' else [args.case]

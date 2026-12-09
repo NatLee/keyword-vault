@@ -64,12 +64,13 @@ Screenshots: the scripts in `docs/` regenerate every README image. Env vars (nam
 - GitHub Actions on this account is blocked by a billing limit, so a red CI run there is not evidence of a code failure. Verify locally with the commands above.
 - Do not commit, push or tag unless the owner asks.
 
-## Known gaps (as of 2026-12-08)
+## Known gaps (as of 2026-12-09)
 
 - The front end has no ESLint/Prettier; `tsc -b`, vitest and `audit-styles.py` are the gates.
 - The Compose/nginx path (`docker compose up`, `docs/verify-consolidation-compose.py`) and the Docker image build were not re-run during the December 2026 UI and README rounds.
-- `docs/capture-motion.py` needs Playwright's own ffmpeg to record video. The current `docs/images/feature-motion.webm` was assembled from screenshots with a system ffmpeg.
-- The `consolidation-first-login-*` images were taken with a browser-side patch of `/api/auth/state`, not through nginx.
+- Playwright's own ffmpeg is not installed on the development machine, so `docs/capture-motion.py` needs the scratch `PLAYWRIGHT_BROWSERS_PATH` shim described in [context/verification.md](context/verification.md) to record `feature-motion.webm`.
+- The setup-token first-login images (`consolidation-first-login-*`) are reproduced natively, with the token set and an IPv4-mapped loopback bind, not through nginx.
+- `crates/es-keyword-query/docs/` mirrors the archived es-keyword-query repository's docs and images. Sync them from there; do not re-capture them here.
 - The compiler MSRV check (`scripts/check-compiler-msrv.sh`) runs only in CI and was not run locally in recent rounds.
 - Google and GitHub sign-in have only been exercised against the loopback mock provider, never a real provider.
 - 2026-12-08: names of the private sibling projects and of the original internal tool were removed from the current tree: `docs/superpowers/specs/2026-11-27-themed-motion-design.md` and its copy under `crates/es-keyword-query/docs/` (now labelled 「私有儀表板 A／B／C」, private dashboards A/B/C), `docs/query-cabinet.md`, `docs/registration-verification.md`, `docs/verify-registration.py` (the admin page now comes from `--admin-path`, default `/settings`), unused fixture fields in `src/web/src/registration/ProfileName.test.tsx`, and the vendored `crates/access-kit` `INTERFACES.md` / `VERIFICATION.md` (`SNAPSHOT.json` regenerated; the four public copies are identical). Older git history still contains the names; it was deliberately not rewritten. Do not add such names back.

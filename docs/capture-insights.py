@@ -61,9 +61,9 @@ with sync_playwright() as p:
     page.get_by_role('button', name='節點 5：括號群組', exact=True).click()
     page.get_by_role('radio',name='淺色',exact=True).click()
     page.evaluate('document.fonts.ready')
-    page.screenshot(path=str(ROOT/'docs/images/screenshot-inspector-light.png'),full_page=True)
+    page.screenshot(path=str(ROOT/'docs/images/screenshot-inspector-light.png'),full_page=True,animations='disabled')
     page.get_by_role('radio',name='深色',exact=True).click()
-    page.screenshot(path=str(ROOT/'docs/images/screenshot-inspector-dark.png'),full_page=True)
+    page.screenshot(path=str(ROOT/'docs/images/screenshot-inspector-dark.png'),full_page=True,animations='disabled')
     for width in [320,390,768,1024,1101,1440]:
         page.set_viewport_size({'width':width,'height':900})
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'),width
@@ -71,7 +71,7 @@ with sync_playwright() as p:
     page.get_by_role('button',name='開啟選單').click()
     page.get_by_role('radio',name='淺色',exact=True).click()
     page.get_by_role('link',name='語法解剖',exact=False).click()
-    page.screenshot(path=str(ROOT/'docs/images/screenshot-inspector-mobile.png'),full_page=True)
+    page.screenshot(path=str(ROOT/'docs/images/screenshot-inspector-mobile.png'),full_page=True,animations='disabled')
     checks.append('desktop/mobile/dark, node selection and responsive navigation')
     assert not errors,errors
     print(json.dumps({'checks':checks,'page_errors':errors},ensure_ascii=False,indent=2))

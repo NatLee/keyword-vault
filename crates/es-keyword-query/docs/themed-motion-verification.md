@@ -26,6 +26,8 @@ MCP/API authorization follow a separate implementation plan.
 Use `PLAYWRIGHT_CHANNEL=chrome` when the installed Playwright cache belongs to a
 different version. Videos contain actual browser actions and no login credentials.
 
+2026-12-08: `feature-motion.webm` was re-recorded after the interface refresh. Playwright's own ffmpeg build was not installed, so `PLAYWRIGHT_BROWSERS_PATH` pointed at a scratch directory whose `ffmpeg-<revision>/ffmpeg-mac` links to a locally installed ffmpeg. The script now picks the light theme before the first paint and runs the responsive and reduced-motion checks in a separate, unrecorded context, so the clip opens and ends on the selection workflow.
+
 ## Manual review items and limits
 
 - Confirm brand hue, density and reading order with the product owner; review font rendering on other operating systems.
