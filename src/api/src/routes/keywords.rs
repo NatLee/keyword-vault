@@ -161,6 +161,8 @@ pub struct ListParams {
     pub scope: Option<String>,
     /// `plain` 或 `combination`
     pub kind: Option<String>,
+    /// `private`、`group` 或 `public`；不給就是全部
+    pub visibility: Option<String>,
     /// `updated`（預設）、`created`、`theme`
     pub sort: Option<String>,
     pub page: Option<i64>,
@@ -197,6 +199,14 @@ pub(super) fn push_filters(
             qb.push(" AND k.logic IS NOT NULL");
         }
         Some(other) => return Err(AppError::bad(format!("不認得的 kind：{other}"))),
+    }
+    match p.visibility.as_deref() {
+        None | Some("") | Some("all") => {}
+        Some(visibility @ ("private" | "group" | "public")) => {
+            qb.push(" AND k.visibility = ")
+                .push_bind(visibility.to_owned());
+        }
+        Some(other) => return Err(AppError::bad(format!("不認得的 visibility：{other}"))),
     }
     if let Some(q) = p.q.as_deref().map(str::trim).filter(|q| !q.is_empty()) {
         let like = format!(
@@ -322,6 +332,10 @@ pub fn clean_tags(tags: &[String]) -> AppResult<Vec<String>> {
         if tag.chars().count() > 30 {
             return Err(AppError::bad("標籤最多 30 個字元"));
         }
+        // CSV 用分號分隔標籤，標籤本身有分號就沒辦法原樣匯出再匯入
+        if tag.contains([';', '；']) {
+            return Err(AppError::bad("標籤不能有分號（; 或 ；）"));
+        }
         out.push(tag.to_owned());
     }
     if out.len() > MAX_TAGS {
@@ -411,6 +425,31 @@ async fn set_tags(conn: &mut SqliteConnection, id: i64, tags: &[String]) -> AppR
     Ok(())
 }
 
+/// 整理過、檢查過的欄位。
+pub struct Checked {
+    pub theme: String,
+    pub tags: Vec<String>,
+    /// 一般關鍵字去掉前後空白的語法；組合關鍵字要查資料庫才展開得了，這裡是 `None`。
+    pub expression: Option<String>,
+}
+
+/// 不用查資料庫就做得完的檢查：主題、分享範圍、標籤和一般關鍵字的語法。
+/// 新增和匯入預覽都用這一份，預覽說可以的，真的匯入也一定可以。
+pub fn check_fields(new: &NewKeyword, slop: u32) -> AppResult<Checked> {
+    let theme = clean_theme(&new.theme)?;
+    check_visibility(&new.visibility)?;
+    let tags = clean_tags(&new.tags)?;
+    let expression = match (&new.expression, &new.logic) {
+        (Some(expression), None) => Some(check_expression(expression, slop)?),
+        _ => None,
+    };
+    Ok(Checked {
+        theme,
+        tags,
+        expression,
+    })
+}
+
 /// 新增一個關鍵字（一般或組合），回傳編號。匯入和範例資料也用這個。
 pub async fn insert(
     conn: &mut SqliteConnection,
@@ -419,12 +458,14 @@ pub async fn insert(
     new: NewKeyword,
     at: &str,
 ) -> AppResult<i64> {
-    let theme = clean_theme(&new.theme)?;
-    check_visibility(&new.visibility)?;
-    let tags = clean_tags(&new.tags)?;
-    let (expression, logic) = match (&new.expression, &new.logic) {
-        (Some(expression), None) => (check_expression(expression, slop)?, None),
-        (None, Some(logic)) => {
+    let Checked {
+        theme,
+        tags,
+        expression,
+    } = check_fields(&new, slop)?;
+    let (expression, logic) = match (&new.expression, &new.logic, expression) {
+        (Some(_), None, Some(expression)) => (expression, None),
+        (None, Some(logic), _) => {
             let (logic, expanded) = resolve_logic(conn, user_id, logic).await?;
             (expanded, Some(logic))
         }

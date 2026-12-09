@@ -8,6 +8,7 @@ import { Badge, Dialog, Empty, ErrorBanner, Loading, PageHeader, Spinner, useToa
 import { useApp, useUser } from "../context";
 import { ROLE_LABEL, dateTime } from "../lib/format";
 import { errorText, useAsync } from "../lib/hooks";
+import { PASSWORD_HINT, passwordLengthOk } from "../lib/passwordRules";
 import type { Account, Group, Role } from "../types";
 
 function Section({ title, hint, actions, children }: { title: string; hint?: string; actions?: ReactNode; children: ReactNode }) {
@@ -130,7 +131,7 @@ function Password() {
             value={next}
             onChange={(e) => setNext(e.target.value)}
           />
-          <p className="hint">至少 8 個字元。</p>
+          <p className="hint">{PASSWORD_HINT}</p>
         </div>
         <div>
           <label className="label" htmlFor="pw-again">
@@ -147,7 +148,7 @@ function Password() {
           {mismatch && <p className="mt-1 text-xs text-rose-600 dark:text-rose-400">兩次打的不一樣</p>}
         </div>
         {error && <ErrorBanner message={error} />}
-        <button className="btn btn-primary self-start" disabled={busy || !current || next.length < 8 || next !== again}>
+        <button className="btn btn-primary self-start" disabled={busy || !current || !passwordLengthOk(next) || next !== again}>
           {busy ? <Spinner /> : <KeyRound className="size-4" />} 改密碼
         </button>
       </form>
@@ -206,7 +207,7 @@ function AccountDialog({
     }
   };
 
-  const ready = account ? password === "" || password.length >= 8 : username.trim().length >= 3 && password.length >= 8;
+  const ready = account ? password === "" || passwordLengthOk(password) : username.trim().length >= 3 && passwordLengthOk(password);
 
   return (
     <Dialog
@@ -266,7 +267,7 @@ function AccountDialog({
             value={password}
             onChange={(e) => setPassword(e.target.value)}
           />
-          <p className="hint">至少 8 個字元。請用別的管道把密碼交給對方，並請對方登入後自己改掉。</p>
+          <p className="hint">{PASSWORD_HINT}請用別的管道把密碼交給對方，並請對方登入後自己改掉。</p>
         </div>
         {!account && (
           <div>
@@ -539,9 +540,15 @@ function Groups({ accounts }: { accounts?: Account[] }) {
                   <span className="ml-2 text-xs font-normal text-zinc-500 dark:text-zinc-400">{g.members.length} 人</span>
                 </p>
                 <p className="mt-1 flex flex-wrap gap-2">
-                  {g.members.map((m) => (
-                    <Badge key={m.id}>{m.display_name}</Badge>
-                  ))}
+                  {g.members.map((m) =>
+                    m.active === false ? (
+                      <Badge key={m.id} title="帳號停用或還沒核准，現在看不到群組的語法">
+                        {m.display_name}（未啟用）
+                      </Badge>
+                    ) : (
+                      <Badge key={m.id}>{m.display_name}</Badge>
+                    ),
+                  )}
                 </p>
               </div>
               {admin && (

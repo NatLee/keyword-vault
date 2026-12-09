@@ -136,3 +136,11 @@ test("主題索引包含第十二筆之後的標籤並使用 API 篩選", async 
     "true",
   );
 });
+
+test("分享範圍篩選會帶進查詢和網址", async () => {
+  const { queries } = renderPage("/keywords");
+  expect(await screen.findByText("手搖飲")).toBeInTheDocument();
+  await userEvent.selectOptions(screen.getByRole("combobox", { name: "分享範圍" }), "group");
+  await waitFor(() => expect(new URLSearchParams(queries.at(-1)).get("visibility")).toBe("group"));
+  expect(screen.getByRole("link", { name: /匯出 CSV/ })).toHaveAttribute("href", expect.stringContaining("visibility=group"));
+});

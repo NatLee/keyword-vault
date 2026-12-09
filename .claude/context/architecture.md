@@ -35,12 +35,15 @@ A combination keyword stores its expanded expression in `expression`, so search 
 - **Delete** is for the owner or an administrator. If combinations depend on the keyword, the API returns 409 unless `cascade=true`. A non-administrator cannot cascade into someone else's combinations. Orphaned tags are removed.
 - **Combinations**: `logic` such as `(#3|#5)!#8` (the `#` may be omitted, full-width is accepted). It must reference at least two distinct keywords, and every reference must be visible to the author. Each reference expands inside its own parentheses. Cycles and self-references are rejected on create and update.
 - **Cascade**: changing a keyword's expression re-expands every dependent combination in the same transaction. Each result is validated, and one failure rolls back the whole update. A `history` row is written for the keyword and for every dependant whose expression changed.
+- **Groups** are managed by administrators only (`routes/users.rs`): create, rename, delete and set the whole member list, each in one transaction. `GET /api/groups` gives administrators every group and members only their own groups. Each member carries `active` (not disabled, account status active). The front end derives "who can see this" from that list (`src/web/src/lib/audience.ts`): owners and administrators see the owner's full set of groups, while other members see only the groups they share with the owner. The keyword JSON and the REST/MCP outputs are unchanged.
+- **CSV import** (`routes/transfer.rs`): all or nothing. `?dry_run=true` runs the same field checks (`keywords::check_fields`) and returns counts per sharing scope, tags, the importer's groups and a `no_group` warning without writing. Legacy 是/否 map to group/private. Export always writes 私人/群組/公開, and tags may not contain semicolons, so a file round-trips.
 - **Today and random cards** (`/api/stats` `today`, `/api/keywords/random`) draw only from visible, non-private keywords. "Today" is chosen deterministically from the date.
 
 ## Accounts and sessions
 
 - Passwords use Argon2. The session cookie `kv_session` is HttpOnly and SameSite=Lax, lasts 30 days, and is `Secure` when the public URL is https or `KV_COOKIE_SECURE` forces it. Logins are rate-limited (`LoginLimiter`).
 - No default account. The first administrator is created at `/first-login`: from a real loopback socket without a token, otherwise with `ACCESS_SETUP_TOKEN`, or through `keyword-vault bootstrap`. A conditional insert guarantees only one concurrent setup succeeds.
+- Passwords are 8 to 200 characters everywhere (setup, settings, admin-created or reset accounts and self-registration; access-kit enforces the same range for `/api/auth/register`). The front end reads the rule from `src/web/src/lib/passwordRules.ts`.
 - Registration (`/register`) is closed by default. Administrators choose closed, approval or open. Pending and rejected accounts cannot use the UI, REST or MCP. Provider sign-up creates members and never merges accounts by e-mail address.
 - Provider sign-in (Google, GitHub) only signs in accounts that are already linked. It never creates or merges accounts.
 

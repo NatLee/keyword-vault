@@ -10,6 +10,7 @@ import {
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { api } from "../api";
+import { KeywordAudience } from "../components/Audience";
 import { CopyButton, DiffView, Expression } from "../components/Expression";
 import {
   FavoriteButton,
@@ -478,6 +479,10 @@ export function KeywordDetailPage() {
         </div>
 
         <div className="flex flex-col gap-4">
+          <section className="card p-4 sm:p-5" aria-labelledby="audience-title">
+            <h2 id="audience-title" className="mb-2 text-sm font-semibold">誰看得到</h2>
+            <KeywordAudience keyword={keyword} />
+          </section>
           <section className="card p-4 sm:p-5">
             <h2 className="mb-2 text-sm font-semibold">標籤</h2>
             {keyword.tags.length > 0 ? (

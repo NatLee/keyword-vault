@@ -126,6 +126,22 @@ Change your own display name and password. Administrators also manage groups, ac
   <img src="docs/images/screenshot-settings-light.png" alt="Settings: profile, password, groups and account management" width="100%">
 </p>
 
+### Groups and sharing scopes (群組與分享範圍)
+
+Every keyword has one of three sharing scopes:
+
+- **私人 (private)**: only the owner can see it.
+- **群組 (group)**: everyone who shares at least one group with the owner can see it.
+- **公開 (public)**: every signed-in member can see it.
+
+Administrators create, rename and delete groups and choose their members under 設定 → 群組 (Settings → Groups). Members see there which groups they belong to.
+
+Choosing 群組 in the editor lists your groups and how many people will see the keyword. If you are not in any group yet, it warns you: until an administrator adds you to one, only you can see the keyword. The keyword page shows the same under 誰看得到 (Who can see this), and the library can be filtered by sharing scope. Administrators get no exception: they cannot read other people's private keywords either.
+
+<p align="center">
+  <img src="docs/images/screenshot-groups-light.png" alt="Settings → Groups: each group with its members, and edit and delete buttons for administrators" width="100%">
+</p>
+
 ### Connections & access (連線與存取)
 
 Link GitHub or Google, create personal API keys, manage access granted to external applications, and review real API/MCP usage. Details are in [Account linking, API and MCP](#account-linking-api-and-mcp) below.
@@ -170,12 +186,12 @@ the original #1 is unchanged. The capture is scrolled to the result. The capture
 ## Features
 
 - **Live syntax checking**: checked as you type, with the character position of any error. A valid expression shows its `query_string`, ready to copy.
-- **Sharing scopes**: private, group or public. You can read, bookmark and comment on other people's keywords, but only the owner can edit them.
+- **Sharing scopes**: private, group or public. Administrators manage the groups, and the editor and keyword page show who can see each keyword. You can read, bookmark and comment on other people's keywords, but only the owner can edit them.
 - **Combined keywords**: join existing keywords with something like `(#3|#5)!#8`. Each keyword is wrapped in its own parentheses when expanded, so the meaning does not drift, and a combination follows any change to the keywords it references.
 - **Anatomy**: break an expression into a structure diagram, experiment on a draft, then save it as a private keyword. Includes a Chinese word-segmentation preview and JSON export.
 - **Revision history**: every edit is recorded, and each entry shows exactly which terms changed.
 - **Compare**: paste two long expressions and see where they differ.
-- **Tags, bookmarks, comments and search**, plus CSV import and export. Import validates every row first; if a single row is invalid nothing is imported, and each row's problem is listed.
+- **Tags, bookmarks, comments and search**, plus CSV import and export. Import first shows a preview without writing anything. If a single row is invalid, nothing is imported and each row's problem is listed.
 - **Accounts and groups**: the first administrator is created with a setup token or the local CLI. There is no default account and no default password. Passwords are hashed with Argon2 and sessions use an HttpOnly cookie. Members are added by an administrator or apply on their own, depending on the registration setting.
 - **API and MCP**: with a personal key or an OAuth grant, external tools can read the same keywords you can, over REST or MCP.
 - **Light and dark themes**, usable on a phone. The interface is themed as a keyword archive: drawers, topic volumes and numbered index cards in warm ochre, ivory paper and ink. Noto Sans TC and Noto Serif TC are bundled, so no external CDN is needed.
@@ -235,7 +251,7 @@ In Docker, keep `KV_PUBLIC_URL` and `ACCESS_PUBLIC_URL` on the same origin. The 
 
 `/first-login` only creates the first administrator. Later members go from 註冊帳號 (Register) on the sign-in page to `/register`; registration is closed by default on a new installation. Under 設定 → 註冊與審核 (Settings → Registration & approval), an administrator chooses between closed, approval required, and open registration. Closing registration only stops new applications; those already submitted can still be processed.
 
-Password registration includes a confirmation field. The username is 3–64 letters, digits or `. _ -`, the password is 12–256 characters, and the display name is optional, up to 100 characters. Once Google or GitHub is configured, the registration page shows only the providers that are available. Registering through a provider creates an ordinary member and never merges with an existing account by e-mail address; the existing provider sign-in still only signs in accounts that are already linked.
+Password registration includes a confirmation field. The username is 3–64 letters, digits or `. _ -`, the password is 8–200 characters (the same rule as every other account), and the display name is optional, up to 100 characters. Once Google or GitHub is configured, the registration page shows only the providers that are available. Registering through a provider creates an ordinary member and never merges with an existing account by e-mail address; the existing provider sign-in still only signs in accounts that are already linked.
 
 Pending and rejected accounts cannot enter the workspace or use the API or MCP. Administrators review applications by status tab, approve them, or reject them with a reason. The log underneath keeps the time and actor for each application, review and change to the registration setting. Disabling or enabling an existing account does not replace registration approval.
 
@@ -280,10 +296,17 @@ The first row holds the column names. `主題` (topic) and `關鍵字` (expressi
 ```csv
 主題,關鍵字,分享範圍,標籤
 手搖飲,珍珠奶茶|(珍珠 鮮奶 ~),公開,飲料;熱門
+咖啡,咖啡|拿鐵|(精品 咖啡 ~),群組,飲料
 電動車,(電動車|電動機車)&補助!二手,私人,交通
 ```
 
-`分享範圍` (sharing scope) is `私人` (private), `群組` (group) or `公開` (public), and defaults to private. `標籤` (tags) are separated with `;`. An exported file can be imported again as is.
+`分享範圍` (sharing scope) is `私人` (private), `群組` (group) or `公開` (public), and defaults to private. `標籤` (tags) are separated with `;`, so a tag cannot contain one. The legacy tool's column `是否分享（是/否）` (shared, yes/no) is also accepted: 是 (yes) becomes 群組, because the old tool showed shared keywords to group mates, and 否 (no) becomes 私人. Export always writes `分享範圍` as 私人, 群組 or 公開, so an exported file can be imported again as is.
+
+Choosing a file shows a preview before anything is written. It lists how many keywords will be created, the count for each sharing scope, the most common tags and the groups that will see 群組 rows. If you are not in any group, it warns that those rows will be visible only to you until an administrator adds you to one. Nothing is written until you confirm. If any row is invalid, the whole file is rejected and each row's problem is listed. The same preview is available to scripts as `POST /api/keywords/import?dry_run=true` ([API reference](docs/api.md)).
+
+<p align="center">
+  <img src="docs/images/screenshot-import-preview-light.png" alt="Import dialog: the preview lists the keywords to create per sharing scope, the tags and the groups, with the import button waiting for confirmation" width="100%">
+</p>
 
 ## Configuration
 
@@ -371,7 +394,7 @@ python -m playwright install chromium
 
 # Against an instance with the demo data loaded (dev server or production build)
 export KV_QA_URL=http://localhost:5173 KV_QA_PASSWORD='<demo password>'
-python docs/capture-ui.py         # screenshot-*: workbench, library, editor, detail, compare, guide, settings, phone
+python docs/capture-ui.py         # screenshot-*: workbench, library, editor, detail, compare, guide, settings, groups, import preview, phone
 python docs/capture-insights.py   # screenshot-inspector-*: Anatomy on desktop (light/dark) and phone
 python docs/capture-workflow.py   # workflow-01 to 03 and cover.png
 python docs/capture-motion.py     # feature-motion.webm, plus a check of computed spacing and font weights

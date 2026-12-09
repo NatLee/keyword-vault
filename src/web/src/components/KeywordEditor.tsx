@@ -4,6 +4,7 @@ import { api } from "../api";
 import { parseTags, VISIBILITY_HINT, VISIBILITY_LABEL } from "../lib/format";
 import { errorText, useDebounced } from "../lib/hooks";
 import type { Keyword, KeywordInput, Visibility } from "../types";
+import { EditorAudience } from "./Audience";
 import { Expression } from "./Expression";
 import { CheckResultView, useCheck } from "./SyntaxCheck";
 import { Dialog, ErrorBanner, Spinner, useToast } from "./ui";
@@ -353,6 +354,11 @@ export function KeywordEditor({
               </label>
             ))}
           </div>
+          {visibility === "group" && (
+            <div className="mt-3">
+              <EditorAudience ownerId={keyword?.owner.id} />
+            </div>
+          )}
         </div>
 
         <div>

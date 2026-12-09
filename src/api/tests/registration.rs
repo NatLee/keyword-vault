@@ -475,7 +475,8 @@ async fn maximum_registration_credentials_can_log_out_and_log_back_in() {
         StatusCode::OK
     );
     let username = "A".repeat(64);
-    let password = "p".repeat(256);
+    // 密碼規則是 8 到 200 個字元（2026-12-09 擁有者決定，原本是 12 到 256）
+    let password = "p".repeat(200);
     let display_name = "D".repeat(100);
     let (s, v, h) = req(
         &router,

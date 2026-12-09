@@ -40,6 +40,8 @@ export interface Member {
   id: number;
   username: string;
   display_name: string;
+  /** 還能登入（沒被停用、不是待審核或已拒絕）；只有這些人實際看得到群組語法 */
+  active?: boolean;
 }
 
 export interface Group {
@@ -96,6 +98,7 @@ export interface ListFilter {
   tag?: string;
   scope?: Scope;
   kind?: Kind;
+  visibility?: Visibility;
   sort?: Sort;
   page?: number;
   page_size?: number;
@@ -212,4 +215,19 @@ export interface ImportProblem {
   line: number;
   theme: string;
   message: string;
+}
+
+/** `POST /keywords/import?dry_run=true` 的回應：照真的匯入檢查過，但沒有寫入 */
+export interface ImportPreview {
+  dry_run: true;
+  /** 會新增的關鍵字數 */
+  rows: number;
+  visibility: Record<Visibility, number>;
+  /** 出現最多的標籤（最多 20 個） */
+  tags: TagCount[];
+  /** 不重複的標籤總數 */
+  tag_total: number;
+  /** 匯入的人所在的群組；「群組」語法會給這些群組的人看 */
+  groups: string[];
+  warnings: { code: string; message: string }[];
 }

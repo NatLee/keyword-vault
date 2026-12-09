@@ -4,20 +4,22 @@ How this repository is verified: the gates, the last recorded results, the smoke
 
 ## Gates and last results
 
-Last full run: 2026-12-07, on the development machine after the UI refresh. The 2026-12-08 changes (README split, `.claude/`, `.cargo/config.toml`, an env var in `scripts/check-compiler-msrv.sh`) were documentation and configuration only.
+Last full run: 2026-12-09, on the development machine, after the group-sharing and password-rule changes.
 
-| Command | Result on 2026-12-07 |
+| Command | Result on 2026-12-09 |
 |---|---|
 | `cargo fmt --all --check` | clean |
 | `cargo clippy --workspace --all-targets --locked -- -D warnings` | clean |
-| `cargo test --workspace --locked` | 104 passed, 0 failed |
+| `cargo test --workspace --locked` | 109 passed, 0 failed |
+| `cargo test -p access-kit --all-features --locked` | 33 passed, 0 failed (includes the `test-support` provider tests) |
+| `python3 -B crates/access-kit/scripts/snapshot.py --check` and `test_snapshot.py` | PASS; 5 tests |
 | `python3 scripts/check-compiler.py` | 5 CLI contract cases passed |
 | `cargo run -p es-keyword-query --example build_atlas -- --check` | passed |
 | `cd src/web && pnpm install --frozen-lockfile` | passed |
 | `pnpm exec tsc -b` | clean |
-| `pnpm test` (vitest) | 14 files, 49 tests passed |
+| `pnpm test` (vitest) | 18 files, 66 tests passed |
 | `pnpm build` | passed |
-| `python3 docs/audit-styles.py` | PASS (38 files): spacing, weight, glass and glow source scan |
+| `python3 docs/audit-styles.py` | PASS (39 files): spacing, weight, glass and glow source scan |
 | `bash docs/smoke-test.sh http://127.0.0.1:<port>` | `smoke test ok` on a fresh, empty instance |
 
 CI (`.github/workflows/ci.yml`) runs the Rust gates, the compiler MSRV job (`scripts/check-compiler-msrv.sh` on Rust 1.74), the web tests and build, and a Docker build. GitHub Actions on this account is blocked by a billing limit, so a red run is not evidence of a code failure. Run the table above locally.
@@ -36,7 +38,7 @@ Run only against an isolated instance with a throwaway `KV_DATA_DIR`: the script
 
 | Script | Needs | Writes |
 |---|---|---|
-| `docs/capture-ui.py` | running demo instance; `KV_QA_URL`, `KV_QA_USER`, `KV_QA_PASSWORD` | `screenshot-*` (17); also checks sign-in, search, favorites, create, syntax errors, phone navigation, sign-out |
+| `docs/capture-ui.py` | running demo instance; `KV_QA_URL`, `KV_QA_USER`, `KV_QA_PASSWORD` | `screenshot-*` (19, including `screenshot-groups-light` and `screenshot-import-preview-light`); also checks sign-in, search, favorites, create, syntax errors, group listing, that the import preview writes nothing, phone navigation, sign-out |
 | `docs/capture-insights.py` | same | `screenshot-inspector-*`; asserts no horizontal overflow at 320, 390, 768, 1024, 1101 and 1440px |
 | `docs/capture-workflow.py` | same | `workflow-01` to `03` and `cover.png` (rendered from `docs/images/src/cover.html`) |
 | `docs/capture-motion.py` | same, plus Playwright's ffmpeg | `feature-motion.webm`, and audits computed spacing and weights |
@@ -53,7 +55,7 @@ Quirks:
 - **Theme switches.** Take screenshots with `animations='disabled'` (or wait for transitions) after clicking 淺色/深色. Until 2026-12-09, `capture-insights.py` did not, and its dark and phone images caught the structure nodes half-way through the colour change.
 - **Ports.** Some scripts default to fixed ports (18686, 18670) that may already be taken. Pass `--port` or the URL variables.
 - **After a label change**, re-run the scripts that click it. `capture-workflow.py` was broken by a renamed button until 2026-12-07.
-- After recapturing, check that every image referenced from `README.md` and `README.zh_tw.md` exists. Both files reference the same 31 image paths in the same order, and no image under `docs/images/` should be left unreferenced. Compare new and committed images (pixel diff) before keeping them: relative dates, the random card and request ids change between runs.
+- After recapturing, check that every image referenced from `README.md` and `README.zh_tw.md` exists. Both files reference the same 33 image paths in the same order, and no image under `docs/images/` should be left unreferenced. Compare new and committed images (pixel diff) before keeping them: relative dates, the random card and request ids change between runs.
 - **Vendored compiler docs.** `crates/es-keyword-query/docs/` is a copy of the archived es-keyword-query repository's docs, including its images. Its scripts drive that repository's own server, which is not in this workspace. Do not re-capture these images here; copy files with the same names from the upstream repository and keep the copy identical. Last synced 2026-12-09.
 
 ## Not verified (as of 2026-12-09)

@@ -6,6 +6,13 @@ Notable changes to Keyword Vault are documented here using [Keep a Changelog](ht
 
 ### Added
 
+- Group sharing you can see and check:
+  - the keyword editor lists your groups and how many people a 群組 keyword reaches, and warns when you are in no group;
+  - the keyword page has a 誰看得到 (Who can see this) card;
+  - the library filters by sharing scope (`visibility` on `GET /api/keywords` and the export).
+- CSV import preview: choosing a file first shows the keywords to be created per sharing scope, the most common tags and the groups that will see 群組 rows, and warns when the importer is in no group. Nothing is written until you confirm. Scripts can call `POST /api/keywords/import?dry_run=true`.
+- `GET /api/groups` marks each member `active` (can sign in), so head counts leave out disabled and unapproved accounts. Inactive members are labelled in 設定 → 群組.
+- Screenshots of the group management and the import preview in both READMEs, captured by `docs/capture-ui.py`.
 - Project context for Claude Code: `.claude/CLAUDE.md` with layout, commands and working rules, and `.claude/context/` records on architecture, decisions, verification and the legacy tool this rewrite replaces. Personal Claude Code files stay ignored.
 
 ### Changed
@@ -22,9 +29,15 @@ Notable changes to Keyword Vault are documented here using [Keep a Changelog](ht
 - Redraw the README cover (`docs/images/src/cover.html`) with the current interface's palette, drawer panel and index card and with Traditional Chinese labels, using the front end's bundled Noto fonts.
 - `docs/capture-first-login.py` reproduces the setup-token first-login state natively, with a throwaway `ACCESS_SETUP_TOKEN` and an IPv4-mapped loopback bind, instead of patching the browser's `/api/auth/state` response.
 - Sync the vendored `crates/es-keyword-query/docs/` with the archived es-keyword-query repository after its interface refresh: images, verification notes, reference page and capture scripts.
+- CSV import maps the legacy 「是」 in `是否分享（是/否）` to 群組 instead of 公開, matching the old tool, which showed shared keywords to group mates only. 「否」 and blank stay 私人.
+- The download template has a row for each sharing scope.
+- The import dialog uses its own 選擇檔案 button and shows the chosen file name (or 尚未選擇檔案), instead of the browser's native file picker, which follows the browser's language. The hidden file input keeps its 「CSV 檔」 label for keyboard and screen-reader users.
+- Tags can no longer contain semicolons, so exported files always import back unchanged.
+- Self-registration passwords follow the same 8 to 200 character rule as every other account (previously 12 to 256). The shared access-kit patch changes the check and message and adds boundary tests. One front-end rule (`src/web/src/lib/passwordRules.ts`) now drives registration, first-run setup, settings and the admin dialog.
 
 ### Fixed
 
+- Creating or renaming a group with an unknown member id no longer leaves a half-applied change; the name and member list are written in one transaction.
 - `docs/audit-styles.py` passes again: the stylesheet no longer uses rem-based spacing or font weights other than 400/600.
 - Raise muted text, hint labels and syntax punctuation that fell below AA contrast, and replace 5–12px labels that were unreadable on phones.
 - Give "語法解剖" its own navigation icon instead of sharing one with another entry, define the previously missing CSS variables used by the inspector options panel, and align the usage ledger's owner filter with its button.

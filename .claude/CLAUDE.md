@@ -59,6 +59,9 @@ Screenshots: the scripts in `docs/` regenerate every README image. Env vars (nam
 - Keep accessible names, labels and roles stable. Tests and capture scripts select by them (帳號, 密碼, 登入, 草稿語法, 另存來源語法, …). If you rename one, update the scripts and both READMEs.
 - The parser decides semantics. The front end never re-parses expressions or guesses AND/OR precedence; operators are emitted in the order written.
 - `es-keyword-query` keeps version 0.1.0, Rust 1.74 and its public API. The application is versioned by git tag (`v1.0.0`).
+- `crates/access-kit/` is shared byte-for-byte with the project's other public repositories. Change it only through a patch applied to every copy, then run `python3 -B crates/access-kit/scripts/snapshot.py --write` and `--check`.
+- Passwords are 8 to 200 characters everywhere, self-registration included (owner decision, 2026-12-09). The front end takes the rule and hint from `src/web/src/lib/passwordRules.ts`.
+- Sharing: 群組 means "anyone who shares a group with the owner"; groups are administrator-managed. A legacy CSV 是 imports as 群組. See `context/decisions.md` (2026-12-09) before changing visibility or import mapping.
 - Rust incremental compilation is off (`.cargo/config.toml`: `[build] incremental = false`) because incremental caches in `target/` filled the development machine's disk. Do not turn it back on, and run `cargo clean` when you finish.
 - Environment prefixes: `KV_*` for the application, `ACCESS_*` for access-kit. The default port is 8686.
 - GitHub Actions on this account is blocked by a billing limit, so a red CI run there is not evidence of a code failure. Verify locally with the commands above.
