@@ -61,14 +61,16 @@ All five compatibility/workbench/analysis operations succeeded over both bearer 
 
 The standalone image also passed `docs/smoke-test.sh` with a generated `ACCESS_SETUP_TOKEN`, covering protected setup, cookie flags, invalid syntax, keyword/composition creation, CSV export, cross-origin denial and logout. CI uses the same generated-token path. Existing Vault migration preservation is covered by workspace integration tests; compiler account migration is covered separately by the offline fixtures above.
 
-Actual protected first-login screenshots through nginx:
+Protected first-login screenshots (setup token configured, browser on a non-loopback connection):
 
 - [Desktop, light](images/consolidation-first-login-desktop-light.png)
 - [Desktop, dark](images/consolidation-first-login-desktop-dark.png)
 - [Mobile, light](images/consolidation-first-login-mobile-light.png)
 - [Mobile, dark](images/consolidation-first-login-mobile-dark.png)
 
-2026-12-07 interface refresh: these four images and the workbench/first-login captures above were retaken with the refreshed styles. The Compose/nginx harness was not rerun; `python docs/capture-first-login.py` renders the same protected form on a disposable loopback instance by patching `setup_token_required` in the browser's `/api/auth/state` response, so the four images show layout only. The nginx evidence in this section dates from the original run.
+2026-12-07 interface refresh: these four images and the workbench/first-login captures above were retaken with the refreshed styles. The Compose/nginx harness was not rerun; the nginx evidence in this section dates from the original run.
+
+2026-12-09: the four images were taken without Docker and without patching the browser. `python docs/capture-first-login.py` starts a disposable instance with the Compose setting `ACCESS_SETUP_TOKEN` (a random, throwaway value). The instance listens on the IPv4-mapped loopback address `[::ffff:127.0.0.1]`, which the API classifies as a non-loopback peer, as it does for nginx in Compose. The server's own `/api/auth/state` therefore reports `setup_token_required`, and nothing listens beyond 127.0.0.1. The resulting images were byte-identical to the 2026-12-07 ones. `python docs/verify-consolidation.py` was rerun on the same day; all seven checks passed and the four workbench images were refreshed from the current build.
 
 ## Scope and limits
 

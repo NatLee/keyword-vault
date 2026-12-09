@@ -5,9 +5,12 @@
 ## 圖片來源
 
 - `images/cover.png` 是獨立的 1440 × 720 品牌插畫，可編輯來源為
-  [images/src/cover.html](images/src/cover.html)，沿用專案既有 Noto Serif TC 的
-  Latin 字型子集與 [OFL 授權](fonts/OFL-Noto-Serif-TC.txt)。這是 README 封面，
-  不代表已設定 GitHub Social Preview。
+  [images/src/cover.html](images/src/cover.html)，由 `docs/capture-workflow.py` 輸出。
+  2026-12-09 依目前介面重繪：顏色、圓角與字級取自 `src/web/src/index.css` 的淺色 token，
+  畫面是工作台的「藏書目錄」抽屜與語法庫的一張索引卡（虛構 demo #1「珍珠奶茶」）。
+  中文字型取自前端已安裝的 Fontsource 套件（先在 `src/web` 執行 `pnpm install`），
+  Latin 襯線字型子集與 [OFL 授權](fonts/OFL-Noto-Serif-TC.txt) 是離線時的後備。
+  這是 README 封面，不代表已設定 GitHub Social Preview。
 - 三張 `workflow-*.png` 都是實際 1440 × 1100 瀏覽器 viewport 擷取。
   第一步是完整語法庫的上方；第二步捲到「從 #1 載入」的草稿／結構工作區；
   第三步捲到私人副本的儲存結果。沒有合成控制項或成功狀態。
@@ -56,3 +59,7 @@ KV_QA_URL=http://127.0.0.1:18686 KV_QA_PASSWORD='<demo password>' python docs/ca
 本次使用既有虛構 demo 資料庫的 SQLite backup，啟動在隔離目錄與 18686 port；
 沒有變更原 demo 資料庫、發送外部通知或連接搜尋引擎。檢查證明編譯與儲存流程，
 不代表特定搜尋引擎上的命中結果。
+
+2026-12-09：README 封面依目前介面重繪（見上方「圖片來源」）；`docs/capture-workflow.py` 在全新載入的
+demo 執行個體上重拍三張流程圖與封面，流程斷言全部通過。舊封面是 2026-11-27 的版本（英文等寬字樣、深色檔案櫃），
+和改版後的介面不一致。

@@ -19,6 +19,9 @@ Notable changes to Keyword Vault are documented here using [Keep a Changelog](ht
 - Split the README into two files with the same structure, screenshots and commands: `README.md` is now English and `README.zh_tw.md` holds the Traditional Chinese text, each with a language switch on its first line.
 - Restructure both READMEs around a feature tour with a screenshot per workspace, and retake every image in `docs/images/` with the refreshed interface.
 - Add `docs/capture-first-login.py`, a `--port` option for `docs/verify-consolidation.py` and `ACCESS_CAPTURE_CALLBACK_PORT` for `docs/capture-access.py` so captures can run on fixed local ports.
+- Redraw the README cover (`docs/images/src/cover.html`) with the current interface's palette, drawer panel and index card and with Traditional Chinese labels, using the front end's bundled Noto fonts.
+- `docs/capture-first-login.py` reproduces the setup-token first-login state natively, with a throwaway `ACCESS_SETUP_TOKEN` and an IPv4-mapped loopback bind, instead of patching the browser's `/api/auth/state` response.
+- Sync the vendored `crates/es-keyword-query/docs/` with the archived es-keyword-query repository after its interface refresh: images, verification notes, reference page and capture scripts.
 
 ### Fixed
 
@@ -26,6 +29,11 @@ Notable changes to Keyword Vault are documented here using [Keep a Changelog](ht
 - Raise muted text, hint labels and syntax punctuation that fell below AA contrast, and replace 5–12px labels that were unreadable on phones.
 - Give "語法解剖" its own navigation icon instead of sharing one with another entry, define the previously missing CSS variables used by the inspector options panel, and align the usage ledger's owner filter with its button.
 - `docs/capture-workflow.py` clicks the current "另存來源語法" button; both READMEs and the workflow notes use the same label.
+- Re-capture documentation images that did not match the current interface:
+  - the inspector dark and phone screenshots had caught the structure nodes mid colour transition; `docs/capture-insights.py` now waits for transitions;
+  - `feature-motion.webm` is a real Playwright recording again, not a re-encode of screenshots;
+  - the access screenshots come from a single run, so the usage panel shows the three asserted attempts;
+  - the workflow, consolidation, registration-review and dashboard images were retaken from the current build.
 
 ## [1.0.0] - 2026-11-29
 

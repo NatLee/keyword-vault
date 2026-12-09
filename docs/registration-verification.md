@@ -49,6 +49,8 @@ Registration was captured at 1440px and 390px width in both themes. Review scree
 | Registration | [View](images/registration-register-desktop-light.png) | [View](images/registration-register-desktop-dark.png) | [View](images/registration-register-mobile-light.png) | [View](images/registration-register-mobile-dark.png) |
 | Policy and review | [View](images/registration-review-desktop-light.png) | [View](images/registration-review-desktop-dark.png) | [View](images/registration-review-mobile-light.png) | [View](images/registration-review-mobile-dark.png) |
 
+2026-12-09: `python docs/verify-registration.py` was rerun on the current build and all 22 checks passed. The four registration-page images came out byte-identical; the four review images differ only in their submission timestamps.
+
 ## Limits of this evidence
 
 Google/GitHub provider credentials were not configured in these disposable installs, so no live provider consent or SSO success is claimed. Frontend tests verify configured-provider signup links and explicit registration intent; provider transport and token lifecycle coverage belongs to the backend suite. This document records local browser/frontend checks; overall backend, Docker, independent review, and CI results are recorded separately.

@@ -25,6 +25,8 @@ Execution ledger (2026-11-27): the pre-implementation browser regression failed 
 
 [Mobile dark registration](images/registration-dark-390.png) · [Administrator policy, desktop light](images/registration-policy-light-1440.png) · [Administrator policy, mobile dark](images/registration-policy-dark-390.png)
 
+The dark-theme captures were refreshed on 2026-12-08 with CSS transitions finished before each capture, so primary buttons show their settled dark colours.
+
 ![A real pending application with approval and rejection controls, before review](images/registration-review-light-1440.png)
 
 [Pending application review, mobile dark](images/registration-review-dark-390.png). These review captures show the disposable member's submitted application before the browser approves it; the rejection reason field is empty.

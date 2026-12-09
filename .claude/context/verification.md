@@ -30,6 +30,8 @@ Incremental compilation is off. To check it cheaply: `cargo check -p es-keyword-
 
 ## Screenshots (every image in `docs/images/`)
 
+Last full re-capture: 2026-12-09. Every script in the table ran against the current build, and every image under `docs/images/` was either re-captured or came out byte-identical.
+
 Run only against an isolated instance with a throwaway `KV_DATA_DIR`: the scripts create test records and delete them again. Build first (`cargo build --workspace --locked`, `pnpm build`), then seed demo data with `keyword-vault demo` (set `KV_DEMO_PASSWORD` for a known password).
 
 | Script | Needs | Writes |
@@ -38,7 +40,7 @@ Run only against an isolated instance with a throwaway `KV_DATA_DIR`: the script
 | `docs/capture-insights.py` | same | `screenshot-inspector-*`; asserts no horizontal overflow at 320, 390, 768, 1024, 1101 and 1440px |
 | `docs/capture-workflow.py` | same | `workflow-01` to `03` and `cover.png` (rendered from `docs/images/src/cover.html`) |
 | `docs/capture-motion.py` | same, plus Playwright's ffmpeg | `feature-motion.webm`, and audits computed spacing and weights |
-| `docs/capture-first-login.py` | built binary; `--binary`, `--port`, `--output-dir`, `--channel` | `first-login-*`, `consolidation-first-login-*`, `access-login-unconfigured.png` (starts its own instance) |
+| `docs/capture-first-login.py` | built binary; `--binary`, `--port`, `--token-port`, `--output-dir`, `--channel` | `first-login-*`, `consolidation-first-login-*`, `access-login-unconfigured.png`. Starts its own instances; the setup-token one uses `ACCESS_SETUP_TOKEN` and binds `[::ffff:127.0.0.1]`, which the API treats as a non-loopback peer (as behind nginx) while listening on 127.0.0.1 only |
 | `docs/verify-registration.py` | built binary; `--binary`, `--port`, `--output-dir`, `--channel` | `registration-*` (8) (starts its own instance) |
 | `docs/verify-consolidation.py` | built binary; `--binary`, `--port`, `--output-dir` | `consolidation-workbench-*` (starts its own instance) |
 | `docs/capture-access.py`, `docs/verify-access-ledger.py` | host built with `--features access-kit/test-support`, the `mock_provider` example and `ACCESS_TEST_MOCK_PROVIDER_URL` on the host; script env `ACCESS_CAPTURE_URL`, `ACCESS_CAPTURE_PASSWORD_FILE`, `ACCESS_CAPTURE_PROBE`, `ACCESS_CAPTURE_CALLBACK_PORT`, `ACCESS_LEDGER_URL`, `ACCESS_LEDGER_PASSWORD_FILE` | `access-01` to `03`; steps in `docs/access-verification.md` |
@@ -47,16 +49,17 @@ Run only against an isolated instance with a throwaway `KV_DATA_DIR`: the script
 Quirks:
 
 - **Browser.** `capture-ui.py` launches Playwright's bundled Chromium. If that build is not installed, set `PLAYWRIGHT_CHROMIUM_PATH` to an installed Chromium or Chrome for Testing binary. The other scripts take `PLAYWRIGHT_CHANNEL=chrome` to use the installed Google Chrome, which also avoids a missing headless-shell build.
-- **Video.** `capture-motion.py` records with Playwright's own ffmpeg. When that is missing, no video is written, but the style audit part still runs. On 2026-12-07 the clip was instead built from Playwright screenshots of the same interaction (selecting nodes in 語法解剖) and encoded with a system ffmpeg at 8 fps (VP9).
+- **Video.** `capture-motion.py` records with Playwright's own ffmpeg, which is not installed on the development machine; without it no video is written, though the style audit still runs. Workaround used on 2026-12-09: create a scratch directory and set `PLAYWRIGHT_BROWSERS_PATH` to it. In it, symlink `chromium-1217` to the existing `~/Library/Caches/ms-playwright/chromium-1217`, and create `ffmpeg-1013/ffmpeg-mac` as a symlink to a local ffmpeg (Playwright's error names the revision it wants). Never modify the real cache or download browsers. Afterwards, extract a few frames with ffmpeg and look at them.
+- **Theme switches.** Take screenshots with `animations='disabled'` (or wait for transitions) after clicking 淺色/深色. Until 2026-12-09, `capture-insights.py` did not, and its dark and phone images caught the structure nodes half-way through the colour change.
 - **Ports.** Some scripts default to fixed ports (18686, 18670) that may already be taken. Pass `--port` or the URL variables.
 - **After a label change**, re-run the scripts that click it. `capture-workflow.py` was broken by a renamed button until 2026-12-07.
-- After recapturing, check that every image referenced from `README.md` and `README.zh_tw.md` exists. Both files reference the same 31 image paths in the same order, and no image under `docs/images/` should be left unreferenced.
+- After recapturing, check that every image referenced from `README.md` and `README.zh_tw.md` exists. Both files reference the same 31 image paths in the same order, and no image under `docs/images/` should be left unreferenced. Compare new and committed images (pixel diff) before keeping them: relative dates, the random card and request ids change between runs.
+- **Vendored compiler docs.** `crates/es-keyword-query/docs/` is a copy of the archived es-keyword-query repository's docs, including its images. Its scripts drive that repository's own server, which is not in this workspace. Do not re-capture these images here; copy files with the same names from the upstream repository and keep the copy identical. Last synced 2026-12-09.
 
-## Not verified (as of 2026-12-08)
+## Not verified (as of 2026-12-09)
 
 - Docker image build, `docker compose up` and `verify-consolidation-compose.py`: not re-run in the 2026-12 rounds.
 - The Rust 1.74 MSRV job: CI only, not run locally.
 - Real Google and GitHub OAuth: only the loopback mock provider has been exercised.
-- Video recording through `capture-motion.py`. The current `feature-motion.webm` is a frame re-encode.
-- `consolidation-first-login-*`: taken with a browser-side patch of `/api/auth/state` that simulates the setup-token-required state, not through nginx.
+- `consolidation-first-login-*`: reproduced natively (setup token plus an IPv4-mapped loopback bind), not through nginx.
 - Front-end lint: there is none.
