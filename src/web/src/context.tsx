@@ -81,6 +81,11 @@ export function useApp(): AppState {
 }
 
 /** 登入之後的頁面用：一定有使用者。 */
+/** 目前登入的人；不在 <AppProvider> 裡或還沒登入時是 null（給可以獨立使用的元件）。 */
+export function useOptionalUser(): User | null {
+  return useContext(Ctx)?.auth?.user ?? null;
+}
+
 export function useUser(): User {
   const { auth } = useApp();
   if (!auth?.user) throw new Error("useUser must be used after sign-in");

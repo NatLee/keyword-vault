@@ -847,7 +847,8 @@ async fn csv_import_is_all_or_nothing_and_export_round_trips() {
         2
     );
     let list = t.get(&admin, "/api/keywords?sort=theme").await;
-    assert_eq!(list["items"][0]["visibility"], "public");
+    // 舊版的「是」只給同群組的人看，所以匯入成「群組」（2026-12-09 擁有者決定）
+    assert_eq!(list["items"][0]["visibility"], "group");
     assert_eq!(list["items"][1]["theme"], "茶, 各種");
     assert_eq!(list["items"][1]["visibility"], "private");
 
@@ -870,7 +871,7 @@ async fn csv_import_is_all_or_nothing_and_export_round_trips() {
     assert_eq!(lines[0], "主題,關鍵字,分享範圍,標籤,擁有者,query_string");
     assert_eq!(
         lines[1],
-        r#"咖啡,咖啡|拿鐵,公開,,管理員,"""咖啡"" OR ""拿鐵""""#
+        r#"咖啡,咖啡|拿鐵,群組,,管理員,"""咖啡"" OR ""拿鐵""""#
     );
     assert_eq!(lines.len(), 3);
 }
@@ -1068,4 +1069,324 @@ async fn nested_combinations_are_validated_before_save_and_cascade() {
         .await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body["valid"], false);
+}
+
+/// 送一份 CSV 到匯入；`dry_run` 時只要預覽。
+async fn import_csv(
+    t: &TestApp,
+    session: &Session,
+    csv: &str,
+    dry_run: bool,
+) -> (StatusCode, Value) {
+    let uri = if dry_run {
+        "/api/keywords/import?dry_run=true"
+    } else {
+        "/api/keywords/import"
+    };
+    let req = Request::builder()
+        .method(Method::POST)
+        .uri(uri)
+        .header(header::COOKIE, &session.0)
+        .header(header::CONTENT_TYPE, "text/csv")
+        .body(Body::from(csv.to_owned()))
+        .unwrap();
+    let (status, _, body) = t.send(req).await;
+    (status, serde_json::from_slice(&body).unwrap())
+}
+
+async fn export_csv(t: &TestApp, session: &Session, query: &str) -> String {
+    let req = Request::builder()
+        .uri(format!("/api/keywords/export{query}"))
+        .header(header::COOKIE, &session.0)
+        .body(Body::empty())
+        .unwrap();
+    let (status, _, body) = t.send(req).await;
+    assert_eq!(status, StatusCode::OK);
+    String::from_utf8(body).unwrap()
+}
+
+#[tokio::test]
+async fn csv_preview_counts_sharing_and_warns_when_the_importer_has_no_group() {
+    let t = TestApp::new().await;
+    let admin = t.admin().await;
+    let (amy_id, amy) = t.member(&admin, "amy").await;
+    let csv = "主題,關鍵字,是否分享（是/否）,標籤\n\
+               咖啡,咖啡|拿鐵,是,飲料;熱門\n\
+               紅茶,紅茶|奶茶,否,飲料\n\
+               空白,空白|留白,,\n";
+    let mixed = "主題,關鍵字,分享範圍,標籤\n公開,a|b,公開,熱門\n群組,c|d,群組,\n";
+
+    // 預覽：數量、標籤和沒有群組的提醒都在，但什麼都沒寫入
+    let (status, preview) = import_csv(&t, &amy, csv, true).await;
+    assert_eq!(status, StatusCode::OK, "{preview}");
+    assert_eq!(preview["dry_run"], true);
+    assert_eq!(preview["rows"], 3);
+    assert_eq!(
+        preview["visibility"],
+        json!({ "private": 2, "group": 1, "public": 0 })
+    );
+    assert_eq!(
+        preview["tags"],
+        json!([{ "name": "飲料", "count": 2 }, { "name": "熱門", "count": 1 }])
+    );
+    assert_eq!(preview["tag_total"], 2);
+    assert_eq!(preview["groups"], json!([]));
+    assert_eq!(preview["warnings"][0]["code"], "no_group");
+    assert!(preview["warnings"][0]["message"]
+        .as_str()
+        .unwrap()
+        .contains("1 筆「群組」"));
+    assert_eq!(t.get(&amy, "/api/keywords").await["total"], 0);
+
+    // 只有私人和公開時不需要提醒
+    let (_, preview) = import_csv(
+        &t,
+        &amy,
+        "主題,關鍵字,分享範圍\n公開,a|b,公開\n私人,c,私人\n",
+        true,
+    )
+    .await;
+    assert_eq!(preview["warnings"], json!([]));
+
+    // 預覽一樣是全部或全不：有一列錯就回 400 和每一列的問題
+    let (status, body) = import_csv(
+        &t,
+        &amy,
+        "主題,關鍵字,分享範圍,標籤\n好的,a|b,公開,\n壞的,a&&b,私人,\n怪的,c,隨便,\n",
+        true,
+    )
+    .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{body}");
+    assert_eq!(body["rows"].as_array().unwrap().len(), 2);
+    assert_eq!(body["rows"][0]["line"], 3);
+    assert_eq!(t.get(&amy, "/api/keywords").await["total"], 0);
+
+    // 加進群組之後，預覽列出會看到的群組，不再提醒
+    let (status, _) = t
+        .call(
+            Some(&admin),
+            Method::POST,
+            "/api/groups",
+            Some(json!({ "name": "研究", "member_ids": [amy_id] })),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK);
+    let (_, preview) = import_csv(&t, &amy, mixed, true).await;
+    assert_eq!(preview["groups"], json!(["研究"]));
+    assert_eq!(preview["warnings"], json!([]));
+    assert_eq!(
+        preview["visibility"],
+        json!({ "private": 0, "group": 1, "public": 1 })
+    );
+
+    // 真的匯入：舊版的「是」是群組，「否」和空白是私人；新的寫法照舊
+    let (status, body) = import_csv(&t, &amy, csv, false).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(body["created"], 3);
+    let (status, body) = import_csv(&t, &amy, mixed, false).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let list = t.get(&amy, "/api/keywords?sort=theme&page_size=100").await;
+    let sharing: Vec<(String, String)> = list["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|k| {
+            (
+                k["theme"].as_str().unwrap().to_owned(),
+                k["visibility"].as_str().unwrap().to_owned(),
+            )
+        })
+        .collect();
+    let expected = [
+        ("公開", "public"),
+        ("咖啡", "group"),
+        ("空白", "private"),
+        ("紅茶", "private"),
+        ("群組", "group"),
+    ];
+    for (theme, visibility) in expected {
+        assert!(
+            sharing.contains(&(theme.to_owned(), visibility.to_owned())),
+            "{theme} → {visibility}: {sharing:?}"
+        );
+    }
+}
+
+#[tokio::test]
+async fn csv_export_and_import_round_trip_sharing_and_tags() {
+    let t = TestApp::new().await;
+    let admin = t.admin().await;
+    let (_, ben) = t.member(&admin, "ben").await;
+    let originals = [
+        ("私人筆記", "咖啡|拿鐵", "private", vec!["飲料"]),
+        (
+            "團隊共用",
+            "(手搖 飲料 ~5)|手搖杯",
+            "group",
+            vec!["飲料", "通路"],
+        ),
+        ("大家都看", "\"引號\"|逗號,也行", "public", vec![]),
+    ];
+    for (theme, expression, visibility, tags) in &originals {
+        t.create(
+            &admin,
+            json!({ "theme": theme, "expression": expression, "visibility": visibility, "tags": tags }),
+        )
+        .await;
+    }
+
+    let text = export_csv(&t, &admin, "?sort=theme").await;
+    assert!(text.starts_with('\u{feff}'));
+    for label in ["私人", "群組", "公開"] {
+        assert!(
+            text.contains(&format!(",{label},")),
+            "{label} missing: {text}"
+        );
+    }
+
+    // 另一個人把匯出的檔案原封不動匯入：主題、語法、分享範圍和標籤都一樣
+    let (status, body) = import_csv(&t, &ben, &text, false).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(body["created"], 3);
+    let mine = t
+        .get(&ben, "/api/keywords?scope=mine&sort=theme&page_size=100")
+        .await;
+    let items = mine["items"].as_array().unwrap();
+    assert_eq!(items.len(), 3);
+    for (theme, expression, visibility, tags) in &originals {
+        let item = items
+            .iter()
+            .find(|k| k["theme"] == *theme)
+            .unwrap_or_else(|| panic!("{theme} missing"));
+        assert_eq!(item["expression"], *expression);
+        assert_eq!(item["visibility"], *visibility);
+        let mut got: Vec<&str> = item["tags"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|t| t.as_str().unwrap())
+            .collect();
+        got.sort_unstable();
+        let mut want = tags.clone();
+        want.sort_unstable();
+        assert_eq!(got, want, "{theme}");
+    }
+
+    // 標籤不能有分號，否則匯出再匯入會被拆成兩個
+    let (status, body) = t
+        .call(
+            Some(&admin),
+            Method::POST,
+            "/api/keywords",
+            Some(json!({ "theme": "x", "expression": "x", "tags": ["a;b"] })),
+        )
+        .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{body}");
+}
+
+#[tokio::test]
+async fn list_and_export_filter_by_visibility() {
+    let t = TestApp::new().await;
+    let admin = t.admin().await;
+    for (theme, visibility) in [("甲", "private"), ("乙", "group"), ("丙", "public")] {
+        t.create(
+            &admin,
+            json!({ "theme": theme, "expression": theme, "visibility": visibility }),
+        )
+        .await;
+    }
+    for (visibility, theme) in [("private", "甲"), ("group", "乙"), ("public", "丙")] {
+        let list = t
+            .get(&admin, &format!("/api/keywords?visibility={visibility}"))
+            .await;
+        assert_eq!(list["total"], 1, "{visibility}");
+        assert_eq!(list["items"][0]["theme"], theme);
+    }
+    assert_eq!(t.get(&admin, "/api/keywords").await["total"], 3);
+    let text = export_csv(&t, &admin, "?visibility=group").await;
+    assert_eq!(
+        text.trim_start_matches('\u{feff}').lines().count(),
+        2,
+        "{text}"
+    );
+    assert!(text.contains("乙,乙,群組"));
+    let (status, _) = t
+        .call(
+            Some(&admin),
+            Method::GET,
+            "/api/keywords?visibility=team",
+            None,
+        )
+        .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+}
+
+#[tokio::test]
+async fn group_changes_are_atomic_and_members_show_who_can_sign_in() {
+    let t = TestApp::new().await;
+    let admin = t.admin().await;
+    let (amy_id, _) = t.member(&admin, "amy").await;
+    let (ben_id, _) = t.member(&admin, "ben").await;
+
+    // 名單裡有不存在的帳號：群組不會只建一半
+    let (status, _) = t
+        .call(
+            Some(&admin),
+            Method::POST,
+            "/api/groups",
+            Some(json!({ "name": "半成品", "member_ids": [amy_id, 9999] })),
+        )
+        .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert_eq!(t.get(&admin, "/api/groups").await, json!([]));
+
+    let (status, group) = t
+        .call(
+            Some(&admin),
+            Method::POST,
+            "/api/groups",
+            Some(json!({ "name": "研究", "member_ids": [amy_id, ben_id] })),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "{group}");
+    let id = group["id"].as_i64().unwrap();
+
+    // 改名加上錯的名單：名字和名單都維持原樣
+    let (status, _) = t
+        .call(
+            Some(&admin),
+            Method::PATCH,
+            &format!("/api/groups/{id}"),
+            Some(json!({ "name": "新名字", "member_ids": [amy_id, 9999] })),
+        )
+        .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    let groups = t.get(&admin, "/api/groups").await;
+    assert_eq!(groups[0]["name"], "研究");
+    assert_eq!(groups[0]["members"].as_array().unwrap().len(), 2);
+
+    // 停用的人還在名單上，但標成不能登入
+    let (status, _) = t
+        .call(
+            Some(&admin),
+            Method::PATCH,
+            &format!("/api/users/{ben_id}"),
+            Some(json!({ "disabled": true })),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK);
+    let groups = t.get(&admin, "/api/groups").await;
+    let active: Vec<(String, bool)> = groups[0]["members"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|m| {
+            (
+                m["username"].as_str().unwrap().to_owned(),
+                m["active"].as_bool().unwrap(),
+            )
+        })
+        .collect();
+    assert!(active.contains(&("amy".to_owned(), true)), "{active:?}");
+    assert!(active.contains(&("ben".to_owned(), false)), "{active:?}");
 }

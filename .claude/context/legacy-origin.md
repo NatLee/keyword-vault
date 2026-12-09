@@ -24,7 +24,7 @@ An internal keyword-management platform, last updated in early 2023. Analysts us
 - **Combinations.** Legacy combination logic was bare ids such as `15&18`. The rewrite accepts the same form because `#` is optional. Kept: at least two distinct ids, every id must exist, no self-reference, the plain/combination type cannot change after creation, each referenced expression expands inside parentheses, and editing a keyword re-expands every combination that depends on it in one transaction.
 - **Editing.** Only the owner may edit, administrators included.
 - **History.** Changing an expression stores the previous expression. Edits that touch only theme, sharing or tags create no history entry.
-- **CSV import.** All or nothing: if any row fails the syntax check, nothing is imported. The legacy column `是否分享（是/否）` and its 是/否 values are still accepted.
+- **CSV import.** All or nothing: if any row fails the syntax check, nothing is imported. The legacy column `是否分享（是/否）` and its 是/否 values are still accepted; since 2026-12-09, 是 maps to `group` and 否 to `private`. The rewrite adds a dry-run preview before writing.
 - **Daily pick and random card.** Both draw only from shared keywords.
 
 ## Rules deliberately changed
@@ -33,7 +33,7 @@ An internal keyword-management platform, last updated in early 2023. Analysts us
   - In the legacy list, a user saw their own keywords plus shared keywords whose owner was in one of the same administrator-managed groups. Those were the custom user groups, not the e-mail-domain group created at sign-up.
   - The legacy detail endpoint checked only group membership, not `is_shared`. Superusers saw everything, and the daily/random picks exposed every shared keyword to every user, regardless of group.
   - Administrators no longer see other people's private keywords.
-  - **Open question:** the CSV import maps legacy 是 to `public` (every user), while the legacy list showed shared keywords only to group mates, so `group` is arguably the closer match. Leave the mapping as is until the owner decides.
+  - **Resolved 2026-12-09:** the CSV import originally mapped legacy 是 to `public` (every user), while the legacy list showed shared keywords only to group mates. The owner chose to make group sharing a usable feature, so 是 now maps to `group`. The editor and keyword page show who that reaches, and the import preview warns when the importer is in no group. See `decisions.md`.
 - **CSV default.** A blank sharing value now means private. In the legacy import it meant shared.
 - **Accounts.**
   - The legacy tool created an account automatically on first Google sign-in for allow-listed e-mail domains. The username came from the e-mail local part, and every such account was staff.

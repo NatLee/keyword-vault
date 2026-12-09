@@ -2,6 +2,17 @@ Decisions and the reasons for them, newest first. Read before revisiting a desig
 
 # Decisions
 
+## 2026-12-09: group sharing as a feature, and one password rule
+
+- **Legacy 是 means 群組.** The old tool's 「是」 showed a keyword to group mates, not to everyone. Asked about the earlier public mapping, the owner answered 「可以設計群組功能嗎？這樣就沒問題了」, so group sharing was made understandable instead of widening the mapping:
+  - the editor lists your groups and head count when you pick 群組, and warns when you are in none;
+  - the keyword page has a 誰看得到 card;
+  - the library filters by sharing scope;
+  - the CSV import previews counts and warns before writing.
+  It builds on the existing admin-managed `user_groups`/`group_members`, with no schema change. The keyword JSON and the REST/MCP outputs stay as they were; the audience is derived in the browser from `/api/groups`.
+- **No delegated group admins.** The legacy membership table had a group-admin flag. Its REST checks never took effect (a missing `return`), and memberships were edited in the Django admin. Adding it would need a schema change and a new permission model, so groups stay administrator-managed. Revisit only if the owner asks.
+- **Passwords are 8 to 200 characters everywhere**, self-registration included (it used to be 12 to 256). The owner decided this on 2026-12-09. The vendored access-kit change was applied as the shared patch so that every public copy stays byte-identical. The front end reads the rule and hint from `src/web/src/lib/passwordRules.ts`.
+
 ## 2026-12-09: documentation images re-captured
 
 The owner saw README screenshots on GitHub that did not match the new version.

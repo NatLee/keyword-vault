@@ -36,6 +36,19 @@ with sync_playwright() as p:
  goto('/compare?a=茶%7C咖啡&b=(茶%7C咖啡)%26評價!業配');shot('screenshot-compare-light.png')
  goto('/guide');shot('screenshot-guide-light.png');page.get_by_label('關鍵字語法',exact=True).fill('a&&b');page.wait_for_timeout(400);assert '不可有連續' in page.inner_text('main');checks.append('invalid syntax feedback')
  goto('/settings');shot('screenshot-settings-light.png')
+ # Group management: the 群組 section an administrator sees, with every member.
+ groups=page.locator('section.card').filter(has=page.get_by_role('heading',name='群組',exact=True))
+ expect(groups).to_contain_text('行銷企劃');expect(groups).to_contain_text('產品研究');groups.scroll_into_view_if_needed()
+ page.evaluate('document.fonts.ready');page.wait_for_timeout(220);groups.screenshot(path=str(OUT/'screenshot-groups-light.png'),animations='disabled');checks.append('group management lists groups and members')
+ # Import preview: choosing a file only previews (dry run); cancel afterwards and check nothing was written.
+ total=context.request.get(BASE+'/api/keywords?page_size=1').json()['total']
+ goto('/keywords');page.get_by_role('button',name='匯入',exact=True).click()
+ sample='主題,關鍵字,分享範圍,標籤\n珍珠奶茶口碑,(珍珠奶茶|波霸奶茶)&評價!業配,群組,飲料;口碑\n手搖飲新品,(手搖飲|手搖杯)&新品,公開,飲料\n連鎖咖啡展店,咖啡&(連鎖|展店),群組,飲料;通路\n早午餐,早午餐|(早餐 店 ~3),私人,生活\n'
+ page.get_by_label('CSV 檔',exact=True).set_input_files({'name':'keywords.csv','mimeType':'text/csv','buffer':sample.encode('utf-8')})
+ expect(page.get_by_role('region',name='匯入預覽')).to_contain_text('會新增 4 個關鍵字');expect(page.get_by_role('button',name='匯入 4 個關鍵字',exact=True)).to_be_enabled()
+ shot('screenshot-import-preview-light.png')
+ page.get_by_role('button',name='取消',exact=True).click()
+ assert context.request.get(BASE+'/api/keywords?page_size=1').json()['total']==total;checks.append('import preview writes nothing')
  page.set_viewport_size({'width':390,'height':844})
  for path in ['/', '/keywords', '/keywords/33', '/compare', '/guide', '/settings']:
   goto(path);check_width('mobile '+path)

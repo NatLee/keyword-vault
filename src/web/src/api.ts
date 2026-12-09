@@ -11,6 +11,7 @@ import type {
   DiffResult,
   Group,
   HistoryEntry,
+  ImportPreview,
   Keyword,
   KeywordDetail,
   KeywordInput,
@@ -119,6 +120,8 @@ export const api = {
   setFavorite: (id: number, favorite: boolean) =>
     request<{ favorite: boolean }>(favorite ? "PUT" : "DELETE", `/keywords/${id}/favorite`),
   importCsv: (file: Blob) => request<{ created: number }>("POST", "/keywords/import", file),
+  /** 只檢查、回預覽，不寫入 */
+  previewCsv: (file: Blob) => request<ImportPreview>("POST", "/keywords/import?dry_run=true", file),
   exportUrl: (filter: ListFilter) => `/api/keywords/export${query({ ...filter, page: undefined, page_size: undefined })}`,
 
   comments: (keywordId: number) => get<Comment[]>(`/keywords/${keywordId}/comments`),

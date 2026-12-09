@@ -24,7 +24,7 @@
 | PATCH | `/auth/me` | `{display_name}` | `User` |
 | POST | `/auth/password` | `{current_password, new_password}` | 其他裝置的登入會失效 |
 
-`User` 是 `{id, username, display_name, role}`，`role` 是 `admin` 或 `member`。帳號 3–32 個字元（`A-Z a-z 0-9 _ . -`），密碼至少 8 個字元，顯示名稱 1–40 個字元。
+`User` 是 `{id, username, display_name, role}`，`role` 是 `admin` 或 `member`。帳號 3–32 個字元（`A-Z a-z 0-9 _ . -`），密碼 8–200 個字元（以字元計；自行註冊、管理員新增或重設、改自己的密碼都是同一條規則），顯示名稱 1–40 個字元。
 
 ## 帳號和群組
 
@@ -40,7 +40,7 @@
 | PATCH | `/groups/{id}` | `{name?, member_ids?}` | 管理員。`member_ids` 是整份名單 |
 | DELETE | `/groups/{id}` | | 管理員 |
 
-`Account` 是 `User` 加上 `{disabled, created_at, keyword_count}`。`Group` 是 `{id, name, members: [{id, username, display_name}]}`。帳號不能刪除，只能停用：停用後馬上被登出，寫過的關鍵字會留著。
+`Account` 是 `User` 加上 `{disabled, created_at, keyword_count}`。`Group` 是 `{id, name, members: [{id, username, display_name, active}]}`；`active` 是還能登入的帳號（沒被停用、也不是待審核或已拒絕），只有這些人實際看得到群組語法。新增和修改群組是一個交易：名單裡有不存在的帳號就回 400，名字和名單都不變。帳號不能刪除，只能停用：停用後馬上被登出，寫過的關鍵字會留著。
 
 ## 關鍵字
 
@@ -54,7 +54,7 @@
 | DELETE | `/keywords/{id}` | 有組合關鍵字用到它時回 409；加 `?cascade=true` 連它們一起刪。回 `{deleted}` |
 | GET | `/keywords/{id}/history` | `[{id, expression, user_name, created_at}]`，新的在前面；`expression` 是那次修改**之前**的語法 |
 | PUT / DELETE | `/keywords/{id}/favorite` | 收藏 / 取消收藏，回 `{favorite}` |
-| POST | `/keywords/import` | 內容是 CSV 本身（`content-type: text/csv`）。成功回 `{created}`；有問題回 400 和 `{error, rows: [{line, theme, message}]}`，一筆都不會寫入 |
+| POST | `/keywords/import` | 內容是 CSV 本身（`content-type: text/csv`）。成功回 `{created}`；有問題回 400 和 `{error, rows: [{line, theme, message}]}`，一筆都不會寫入。加 `?dry_run=true` 只回預覽，見下面 |
 | GET | `/keywords/export` | CSV，接受和清單一樣的篩選參數 |
 | GET | `/tags` | `[{name, count}]`，只算看得到的關鍵字 |
 | GET | `/stats` | 總覽頁用的數字 |
@@ -67,6 +67,7 @@
 | `tag` | 標籤 |
 | `scope` | `all`（預設）、`mine`、`shared`（別人分享的）、`favorites` |
 | `kind` | `plain`、`combination` |
+| `visibility` | `private`、`group`、`public`；不給就是全部 |
 | `sort` | `updated`（預設）、`created`、`theme` |
 | `page`、`page_size` | 從 1 開始 |
 
@@ -81,7 +82,29 @@
 }
 ```
 
-組合關鍵字把 `expression` 換成 `"logic": "(#3|#5)!#8"`，至少要用到兩個不同、而且自己看得到的關鍵字。`visibility` 是 `private`（預設）、`group` 或 `public`。主題最多 100 個字元；標籤最多 10 個，每個最多 30 個字元。一般關鍵字和組合關鍵字不能互換。
+組合關鍵字把 `expression` 換成 `"logic": "(#3|#5)!#8"`，至少要用到兩個不同、而且自己看得到的關鍵字。`visibility` 是 `private`（預設）、`group` 或 `public`。主題最多 100 個字元；標籤最多 10 個，每個最多 30 個字元，不能有分號（`;`、`；`，CSV 用它分隔標籤）。一般關鍵字和組合關鍵字不能互換。
+
+### CSV 匯入與匯出
+
+欄位名稱：`主題`、`關鍵字`（必填），`分享範圍`、`標籤`（選填，標籤用 `;` 分開）；英文的 `theme`、`expression`、`visibility`、`tags` 也可以。`分享範圍` 寫 `私人`、`群組`、`公開`（或 `private`、`group`、`public`），沒寫是私人。舊版平台的欄位 `是否分享（是/否）` 也認得：`是` 是 `group`（舊版只給同群組的人看），`否` 和空白是 `private`。一次最多 2,000 列。
+
+`POST /keywords/import?dry_run=true` 照真的匯入那樣檢查每一列，但什麼都不寫入。有問題時一樣回 400 和每一列的問題；沒問題回：
+
+```json
+{
+  "dry_run": true,
+  "rows": 3,
+  "visibility": { "private": 1, "group": 1, "public": 1 },
+  "tags": [{ "name": "飲料", "count": 2 }],
+  "tag_total": 1,
+  "groups": ["行銷企劃"],
+  "warnings": []
+}
+```
+
+`rows` 是會新增的關鍵字數，`tags` 是出現最多的 20 個標籤（`tag_total` 是全部的數量），`groups` 是匯入的人所在的群組。有「群組」列、但匯入的人不在任何群組裡時，`warnings` 會有 `{"code": "no_group", "message": "…"}`：在管理員把他加進群組之前，這些語法只有他自己看得到。
+
+`GET /keywords/export` 的欄位是 `主題,關鍵字,分享範圍,標籤,擁有者,query_string`，`分享範圍` 一律寫 `私人`、`群組` 或 `公開`。匯入時不認得的欄位會略過，所以匯出的檔案可以原樣再匯入；擁有者會變成匯入的人。
 
 `Keyword`：
 

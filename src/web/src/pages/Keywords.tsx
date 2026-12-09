@@ -33,7 +33,7 @@ import {
 } from "../components/ui";
 import { timeAgo } from "../lib/format";
 import { errorText, useAsync, useDebounced } from "../lib/hooks";
-import type { Keyword, Kind, ListFilter, Scope, Sort } from "../types";
+import type { Keyword, Kind, ListFilter, Scope, Sort, Visibility } from "../types";
 
 const PAGE_SIZE = 20;
 
@@ -64,6 +64,7 @@ function useFilter() {
       "all",
     ),
     kind: oneOf<Kind | "">(params.get("kind"), ["plain", "combination"], ""),
+    visibility: oneOf<Visibility | "">(params.get("visibility"), ["private", "group", "public"], ""),
     sort: oneOf<Sort>(
       params.get("sort"),
       ["updated", "created", "theme"],
@@ -78,6 +79,7 @@ function useFilter() {
     if (next.tag) out.set("tag", next.tag);
     if (next.scope !== "all") out.set("scope", next.scope);
     if (next.kind) out.set("kind", next.kind);
+    if (next.visibility) out.set("visibility", next.visibility);
     if (next.sort !== "updated") out.set("sort", next.sort);
     if (next.page > 1) out.set("page", String(next.page));
     setParams(out, { replace: true });
@@ -167,11 +169,12 @@ export function Keywords() {
     tag: filter.tag,
     scope: filter.scope,
     kind: filter.kind || undefined,
+    visibility: filter.visibility || undefined,
     sort: filter.sort,
   };
   const { data, setData, error, loading, reload } = useAsync(
     () => api.keywords({ ...query, page: filter.page, page_size: PAGE_SIZE }),
-    [filter.q, filter.tag, filter.scope, filter.kind, filter.sort, filter.page],
+    [filter.q, filter.tag, filter.scope, filter.kind, filter.visibility, filter.sort, filter.page],
   );
   const tags = useAsync(() => api.tags(), []);
 
@@ -194,7 +197,7 @@ export function Keywords() {
 
   const pages = data ? Math.max(1, Math.ceil(data.total / data.page_size)) : 1;
   const filtered = Boolean(
-    filter.q || filter.tag || filter.kind || filter.scope !== "all",
+    filter.q || filter.tag || filter.kind || filter.visibility || filter.scope !== "all",
   );
 
   return (
@@ -248,6 +251,17 @@ export function Keywords() {
             <option value="">所有種類</option>
             <option value="plain">一般關鍵字</option>
             <option value="combination">組合關鍵字</option>
+          </select>
+          <select
+            className="input w-auto"
+            aria-label="分享範圍"
+            value={filter.visibility}
+            onChange={(e) => update({ visibility: e.target.value as Visibility | "" })}
+          >
+            <option value="">所有分享範圍</option>
+            <option value="private">私人</option>
+            <option value="group">群組</option>
+            <option value="public">公開</option>
           </select>
           <select
             className="input w-auto"

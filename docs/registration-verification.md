@@ -51,6 +51,8 @@ Registration was captured at 1440px and 390px width in both themes. Review scree
 
 2026-12-09: `python docs/verify-registration.py` was rerun on the current build and all 22 checks passed. The four registration-page images came out byte-identical; the four review images differ only in their submission timestamps.
 
+2026-12-09, later the same day: by owner decision, self-registration passwords follow the general account rule of 8 to 200 characters (previously 12 to 256). access-kit and the registration form both enforce it. Item 8 above describes the rule at the time of that run. `docs/verify-registration.py` now expects the form to reject a 7-character password without sending a request, and creates the boundary account with a 200-character password. The rerun passed all 22 checks. The four registration-page images were re-captured with the new 「8 到 200 個字元。」 hint.
+
 ## Limits of this evidence
 
 Google/GitHub provider credentials were not configured in these disposable installs, so no live provider consent or SSO success is claimed. Frontend tests verify configured-provider signup links and explicit registration intent; provider transport and token lifecycle coverage belongs to the backend suite. This document records local browser/frontend checks; overall backend, Docker, independent review, and CI results are recorded separately.

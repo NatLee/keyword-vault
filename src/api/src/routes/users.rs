@@ -134,6 +134,8 @@ pub struct Member {
     id: i64,
     username: String,
     display_name: String,
+    /// 還能登入的帳號（沒被停用、也不是待審核或已拒絕）。只有這些人實際看得到群組語法。
+    active: bool,
 }
 
 /// 管理員看到全部群組；其他人只看到自己所在的群組。
@@ -154,18 +156,20 @@ pub async fn list_groups(
         .fetch_all(&state.db)
         .await?
     };
-    let rows: Vec<(i64, i64, String, String)> = sqlx::query_as(
-        "SELECT m.group_id, u.id, u.username, u.display_name
+    let rows: Vec<(i64, i64, String, String, bool)> = sqlx::query_as(
+        "SELECT m.group_id, u.id, u.username, u.display_name,
+                (u.disabled = 0 AND u.account_status = 'active') AS active
          FROM group_members m JOIN users u ON u.id = m.user_id ORDER BY u.display_name",
     )
     .fetch_all(&state.db)
     .await?;
     let mut members: HashMap<i64, Vec<Member>> = HashMap::new();
-    for (group_id, id, username, display_name) in rows {
+    for (group_id, id, username, display_name, active) in rows {
         members.entry(group_id).or_default().push(Member {
             id,
             username,
             display_name,
+            active,
         });
     }
     Ok(Json(
@@ -194,11 +198,15 @@ fn clean_group_name(name: &str) -> AppResult<String> {
     Ok(name.to_owned())
 }
 
-async fn set_members(state: &AppState, group_id: i64, member_ids: &[i64]) -> AppResult<()> {
-    let mut tx = state.db.begin().await?;
+/// 換掉群組的整份名單。在呼叫端的交易裡做，名單有錯就連群組的新增或改名一起作廢。
+async fn set_members(
+    conn: &mut sqlx::SqliteConnection,
+    group_id: i64,
+    member_ids: &[i64],
+) -> AppResult<()> {
     sqlx::query("DELETE FROM group_members WHERE group_id = ?")
         .bind(group_id)
-        .execute(&mut *tx)
+        .execute(&mut *conn)
         .await?;
     let mut ids = member_ids.to_vec();
     ids.sort_unstable();
@@ -209,13 +217,12 @@ async fn set_members(state: &AppState, group_id: i64, member_ids: &[i64]) -> App
         )
         .bind(group_id)
         .bind(user_id)
-        .execute(&mut *tx)
+        .execute(&mut *conn)
         .await?;
         if added.rows_affected() == 0 {
             return Err(AppError::bad(format!("找不到帳號 {user_id}")));
         }
     }
-    tx.commit().await?;
     Ok(())
 }
 
@@ -225,9 +232,10 @@ pub async fn create_group(
     Json(body): Json<GroupBody>,
 ) -> AppResult<Json<Value>> {
     let name = clean_group_name(body.name.as_deref().unwrap_or_default())?;
+    let mut tx = state.db.begin().await?;
     let exists: Option<i64> = sqlx::query_scalar("SELECT id FROM user_groups WHERE name = ?")
         .bind(&name)
-        .fetch_optional(&state.db)
+        .fetch_optional(&mut *tx)
         .await?;
     if exists.is_some() {
         return Err(AppError::conflict("已經有同名的群組"));
@@ -235,12 +243,13 @@ pub async fn create_group(
     let id = sqlx::query("INSERT INTO user_groups (name, created_at) VALUES (?, ?)")
         .bind(&name)
         .bind(db::now())
-        .execute(&state.db)
+        .execute(&mut *tx)
         .await?
         .last_insert_rowid();
     if let Some(member_ids) = &body.member_ids {
-        set_members(&state, id, member_ids).await?;
+        set_members(&mut tx, id, member_ids).await?;
     }
+    tx.commit().await?;
     Ok(Json(json!({ "id": id, "name": name })))
 }
 
@@ -250,9 +259,10 @@ pub async fn update_group(
     Path(id): Path<i64>,
     Json(body): Json<GroupBody>,
 ) -> AppResult<Json<Value>> {
+    let mut tx = state.db.begin().await?;
     let exists: Option<i64> = sqlx::query_scalar("SELECT id FROM user_groups WHERE id = ?")
         .bind(id)
-        .fetch_optional(&state.db)
+        .fetch_optional(&mut *tx)
         .await?;
     if exists.is_none() {
         return Err(AppError::not_found("找不到這個群組"));
@@ -263,7 +273,7 @@ pub async fn update_group(
             sqlx::query_scalar("SELECT id FROM user_groups WHERE name = ? AND id != ?")
                 .bind(&name)
                 .bind(id)
-                .fetch_optional(&state.db)
+                .fetch_optional(&mut *tx)
                 .await?;
         if taken.is_some() {
             return Err(AppError::conflict("已經有同名的群組"));
@@ -271,12 +281,13 @@ pub async fn update_group(
         sqlx::query("UPDATE user_groups SET name = ? WHERE id = ?")
             .bind(name)
             .bind(id)
-            .execute(&state.db)
+            .execute(&mut *tx)
             .await?;
     }
     if let Some(member_ids) = &body.member_ids {
-        set_members(&state, id, member_ids).await?;
+        set_members(&mut tx, id, member_ids).await?;
     }
+    tx.commit().await?;
     Ok(Json(json!({ "ok": true })))
 }
 

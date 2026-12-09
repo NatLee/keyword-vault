@@ -1,4 +1,4 @@
-import { AlertTriangle, Loader2, X, type LucideIcon } from "lucide-react";
+import { AlertTriangle, Info, Loader2, X, type LucideIcon } from "lucide-react";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 
 export function Spinner({ className = "size-4" }: { className?: string }) {
@@ -21,6 +21,20 @@ export function ErrorBanner({ message }: { message: string }) {
     >
       <AlertTriangle className="mt-1 size-4 shrink-0" />
       <span>{message}</span>
+    </div>
+  );
+}
+
+/** 提醒：`warn` 是要注意的情況（例如選了「群組」但不在任何群組裡），`info` 是一般說明。 */
+export function Notice({ tone = "info", children }: { tone?: "info" | "warn"; children: ReactNode }) {
+  const style =
+    tone === "warn"
+      ? "border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-900 dark:bg-amber-950/50 dark:text-amber-200"
+      : "border-zinc-200 bg-zinc-50 text-zinc-700 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300";
+  return (
+    <div role="status" className={`flex items-start gap-2 rounded border px-3 py-2 text-sm ${style}`}>
+      {tone === "warn" ? <AlertTriangle className="mt-1 size-4 shrink-0" /> : <Info className="mt-1 size-4 shrink-0" />}
+      <div className="min-w-0">{children}</div>
     </div>
   );
 }
