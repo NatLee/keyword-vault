@@ -17,6 +17,7 @@ Notable changes to Keyword Vault are documented here using [Keep a Changelog](ht
 
 ### Changed
 
+- Turn both READMEs into a short introduction with a screenshot gallery; the feature tour, syntax, CSV import, configuration, account and development sections moved to `docs/`, in both languages.
 - Remove the names of private sibling projects and the original internal tool from the current docs (design specs, including the copy under `crates/es-keyword-query/docs/`, `docs/query-cabinet.md`, verification notes and the vendored `crates/access-kit` documentation, snapshot hashes regenerated); `docs/verify-registration.py` now takes the admin page from `--admin-path` (default `/settings`), and a registration test drops fixture fields it never used. Older git history is unchanged.
 - Turn off incremental Rust compilation for every crate in the repository (`.cargo/config.toml`, and `CARGO_INCREMENTAL=0` for the out-of-tree MSRV check) to keep `target/` small; run `cargo clean` after a work session.
 
