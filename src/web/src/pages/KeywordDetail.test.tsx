@@ -48,7 +48,7 @@ test("刪除前列出直接和間接用到它的組合，看不到的只給編�
   expect(within(dialog).getByText("#35")).toBeInTheDocument();
   await userEvent.click(within(dialog).getByRole("button", { name: "連同 2 個組合關鍵字一起刪除" }));
   expect(await screen.findByText("已刪除 3 個關鍵字")).toBeInTheDocument();
-  expect(screen.getByText("清單")).toBeInTheDocument();
+  expect(await screen.findByText("清單")).toBeInTheDocument();
 });
 
 test("別人的組合用到它時先說不能刪，不讓人按了才失敗", async () => {
