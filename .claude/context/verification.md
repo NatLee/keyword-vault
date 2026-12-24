@@ -4,20 +4,20 @@ How this repository is verified: the gates, the last recorded results, the smoke
 
 ## Gates and last results
 
-Last full run: 2026-12-25, on the development machine, after the interface round. `snapshot.py` and the `--all-features` access-kit tests are from the runs noted in the table.
+Last full run: 2026-12-25, on the development machine, on the merge of the interface round with the shortened README.
 
 | Command | Result on 2026-12-25 |
 |---|---|
 | `cargo fmt --all --check` | clean |
 | `cargo clippy --workspace --all-targets --locked -- -D warnings` | clean |
-| `cargo test --workspace --locked` | 117 passed, 0 failed |
-| `cargo test -p access-kit --all-features --locked` | 33 passed, 0 failed on 2026-12-09, not re-run since (includes the `test-support` provider tests) |
-| `python3 -B crates/access-kit/scripts/snapshot.py --check` and `test_snapshot.py` | `--check` PASS; the 5 tests were last run on 2026-12-09 |
+| `cargo test --workspace --locked` | 154 passed, 0 failed |
+| `cargo test -p access-kit --all-features --locked` | 69 passed, 0 failed (includes the `test-support` provider tests) |
+| `python3 -B crates/access-kit/scripts/snapshot.py --check` and `test_snapshot.py` | PASS; 5 tests |
 | `python3 scripts/check-compiler.py` | 5 CLI contract cases passed |
 | `cargo run -p es-keyword-query --example build_atlas -- --check` | passed |
 | `cd src/web && pnpm install --frozen-lockfile` | passed on 2026-12-09, not re-run (no dependency changed) |
 | `pnpm exec tsc -b` | clean |
-| `pnpm test` (vitest) | 24 files, 108 tests passed |
+| `pnpm test` (vitest) | 24 files, 110 tests passed |
 | `pnpm build` | passed |
 | `python3 docs/audit-styles.py` | PASS (40 files): spacing, weight, glass and glow source scan, the 13px type floor and 52 contrast pairs of the colour tokens |
 | `bash docs/smoke-test.sh http://127.0.0.1:<port>` | `smoke test ok` on a fresh, empty instance |
@@ -56,7 +56,8 @@ Quirks:
 - **Theme switches.** Take screenshots with `animations='disabled'` (or wait for transitions) after clicking 淺色/深色. Until 2026-12-09, `capture-insights.py` did not, and its dark and phone images caught the structure nodes half-way through the colour change.
 - **Ports.** Some scripts default to fixed ports (18686, 18670) that may already be taken. Pass `--port` or the URL variables.
 - **After a label change**, re-run the scripts that click it. `capture-workflow.py` was broken by a renamed button until 2026-12-07.
-- After recapturing, check that every image referenced from `README.md` and `README.zh_tw.md` exists. Both files reference the same 33 image paths in the same order, and no image under `docs/images/` should be left unreferenced. Compare new and committed images (pixel diff) before keeping them: relative dates, the random card and request ids change between runs.
+- After recapturing, redo the README gallery crops in `docs/images/gallery/`, for example `magick screenshot-keywords-light.png -crop 1440x900+0+0 +repage -resize 1200x750 -quality 82 gallery/keywords-light.webp` (overview, keywords, detail and inspector, each light and dark). Last redone 2026-12-25.
+- Then check that every image referenced from the two READMEs and the pages under `docs/` exists. Both languages reference the same image paths in the same order, and no image under `docs/images/` should be left unreferenced. Compare new and committed images (pixel diff) before keeping them: relative dates, the random card and request ids change between runs.
 - **Vendored compiler docs.** `crates/es-keyword-query/docs/` is a copy of the archived es-keyword-query repository's docs, including its images. Its scripts drive that repository's own server, which is not in this workspace. Do not re-capture these images here; copy files with the same names from the upstream repository and keep the copy identical. Last synced 2026-12-09.
 
 ## Not verified (as of 2026-12-09)

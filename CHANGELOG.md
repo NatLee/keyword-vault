@@ -47,6 +47,7 @@ Notable changes to Keyword Vault are documented here using [Keep a Changelog](ht
 - Cache Rust dependencies between Docker builds with BuildKit cache mounts, in a cache of this project's own; its own crates are always recompiled.
 - Stop writing colour escape codes to logs when the output is not a terminal (for example `docker logs`).
 - Limit a combination's `logic` to 2,000 characters (the expanded text stays limited to 50,000).
+- Turn both READMEs into a short introduction with a screenshot gallery; the feature tour, syntax, CSV import, configuration, account and development sections moved to `docs/`, in both languages.
 - Remove the names of private sibling projects and the original internal tool from the current docs (design specs, including the copy under `crates/es-keyword-query/docs/`, `docs/query-cabinet.md`, verification notes and the vendored `crates/access-kit` documentation, snapshot hashes regenerated); `docs/verify-registration.py` now takes the admin page from `--admin-path` (default `/settings`), and a registration test drops fixture fields it never used. Older git history is unchanged.
 - Turn off incremental Rust compilation for every crate in the repository (`.cargo/config.toml`, and `CARGO_INCREMENTAL=0` for the out-of-tree MSRV check) to keep `target/` small; run `cargo clean` after a work session.
 

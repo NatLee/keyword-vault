@@ -47,7 +47,7 @@ The owner asked for three things: check the rewrite for problems, make the inter
 - **One primary action per screen.** Destructive actions are quiet until confirmed.
 - **Navigation.** Below 900px the seven navigation entries collapse into the menu. Between 768px and 860px they used to overflow the page.
 - **No new dependencies and no ESLint.** The repo had no linter, and adding one was out of scope, so the gates stay `tsc -b`, vitest and `docs/audit-styles.py`. Whether to add ESLint is the owner's call.
-- **README** starts with a feature tour, one screenshot per main screen. Every image in `docs/images/` was retaken from the real UI with demo data. The capture scripts gained fixed-port options (`--port`, `ACCESS_CAPTURE_CALLBACK_PORT`) so they can run on assigned ports beside other services. A new script, `docs/capture-first-login.py`, reproduces the first-login images.
+- **README** started with a feature tour, one screenshot per main screen; on 2026-12-22 the owner asked for a short introduction instead, so the tour is now `docs/tour.md`. Every image in `docs/images/` was retaken from the real UI with demo data. The capture scripts gained fixed-port options (`--port`, `ACCESS_CAPTURE_CALLBACK_PORT`) so they can run on assigned ports beside other services. A new script, `docs/capture-first-login.py`, reproduces the first-login images.
 - **Button label.** The save-as-new button is **另存來源語法**. The workflow capture script was still looking for an older label; the script and both READMEs were aligned.
 
 ## 2026-11-29: v1.0.0

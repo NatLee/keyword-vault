@@ -16,7 +16,7 @@ Keyword Vault (關鍵字典藏室) is a self-hosted library for boolean search e
 | `crates/access-kit/` | Account linking, personal keys, OAuth, REST/MCP access, usage ledger. Feature `test-support` adds a loopback mock provider |
 | `data/segmentation/` | Embedded jieba dictionaries (third-party licence in that folder) |
 | `deploy/` | nginx configuration for the Compose `nginx` service |
-| `docs/` | Feature and verification docs, capture/verify scripts (`capture-*.py`, `verify-*.py`), `audit-styles.py`, `smoke-test.sh`. `docs/images/` holds every README image |
+| `docs/` | Bilingual pages behind the README (`tour.md`, `syntax.md`, `configuration.md`, `accounts.md`, `development.md`, each with a `.zh_tw.md` twin), feature and verification docs, capture/verify scripts (`capture-*.py`, `verify-*.py`), `audit-styles.py`, `smoke-test.sh`. `docs/images/` holds every screenshot, `docs/images/gallery/` the 1200x750 crops the README shows |
 | `scripts/` | Compiler contract checks: `check-compiler.py`, `check-compiler-msrv.sh` (CI only, needs Rust 1.74) |
 
 ## Commands
@@ -44,7 +44,7 @@ Other CLI subcommands: `bootstrap <user>` (first admin, password on stdin), `res
 
 Smoke test against a fresh, empty instance: `bash docs/smoke-test.sh http://127.0.0.1:<port>`. If the server was started with `ACCESS_SETUP_TOKEN`, export the same value for the script; the token must be 32 to 512 characters or the server refuses to start.
 
-Screenshots: the scripts in `docs/` regenerate every README image. Env vars (names only): `KV_QA_URL`, `KV_QA_USER`, `KV_QA_PASSWORD`, `PLAYWRIGHT_CHROMIUM_PATH`, `PLAYWRIGHT_CHANNEL`, `ACCESS_CAPTURE_*`. Order and quirks are in [context/verification.md](context/verification.md).
+Screenshots: the scripts in `docs/` regenerate every full-size image. Env vars (names only): `KV_QA_URL`, `KV_QA_USER`, `KV_QA_PASSWORD`, `PLAYWRIGHT_CHROMIUM_PATH`, `PLAYWRIGHT_CHANNEL`, `ACCESS_CAPTURE_*`. Order and quirks are in [context/verification.md](context/verification.md).
 
 ## Rules
 
@@ -52,11 +52,11 @@ Screenshots: the scripts in `docs/` regenerate every README image. Env vars (nam
 - UI text is Traditional Chinese. The names Keyword Vault / 關鍵字典藏室, the archive-cabinet theme (drawers, topic volumes, numbered index cards, ochre on parchment) and feature names such as 語法解剖 and 語法庫 are fixed.
 - No secrets, real customer names or real data in code, tests, docs or screenshots. Demo data is synthetic and stays that way.
 - Do not name the company, products or customers this tool came from. Describe the origin neutrally ("an internal keyword-management tool").
-- The README is bilingual: `README.md` (English) and `README.zh_tw.md` (Traditional Chinese) have the same sections, images and commands. Change both together and keep the language switch on line 1.
+- The README is bilingual: `README.md` (English) and `README.zh_tw.md` (Traditional Chinese) have the same sections, images and commands. Change both together and keep the language switch on line 1. The README is a short introduction; details belong in the bilingual pages under `docs/`.
 - User-visible changes get an entry under `## [Unreleased]` in `CHANGELOG.md` (Keep a Changelog, English).
 - Do not weaken or delete tests to make them pass.
 - Styling: use the tokens in `src/web/src/index.css`. Spacing in multiples of 4px, font weights 400 and 600 only, no shadows, blur or glow, text at least 13px. `python3 docs/audit-styles.py` must pass. Light and dark both meet WCAG AA, and nothing overflows horizontally at 390px. No new styling dependencies.
-- Keep accessible names, labels and roles stable. Tests and capture scripts select by them (帳號, 密碼, 登入, 草稿語法, 另存來源語法, …). If you rename one, update the scripts and both READMEs.
+- Keep accessible names, labels and roles stable. Tests and capture scripts select by them (帳號, 密碼, 登入, 草稿語法, 另存來源語法, …). If you rename one, update the scripts, both READMEs and the pages under `docs/`.
 - The parser decides semantics. The front end never re-parses expressions or combination logic, and never guesses AND/OR precedence; operators are emitted in the order written.
 - `es-keyword-query` keeps version 0.1.0, Rust 1.74 and its public API. The application is versioned by git tag (`v1.0.0`).
 - `crates/access-kit/` has one lineage, shared byte-for-byte by every application that uses it. Translate its stable codes here (`src/web/src/lib/access.ts`) instead of editing it. Change it only through a patch applied to every copy, then run `python3 -B crates/access-kit/scripts/snapshot.py --write` and `--check`.

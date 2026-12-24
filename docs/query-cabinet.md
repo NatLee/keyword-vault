@@ -1,6 +1,6 @@
 # Query Cabinet / 關鍵字典藏室
 
-> Historical record from November 2026; layout details and test counts below are from that round. The current screens are in the [README](../README.md#feature-tour).
+> Historical record from November 2026; layout details and test counts below are from that round. The current screens are in the [feature tour](tour.md).
 
 The catalogue now follows the domain: teams collect expressions, group them by subject, combine references, and refine private working copies. The original internal keyword tool provided permission scopes, tagged records, combination references and revision history; these are the basis of the new interface.
 
