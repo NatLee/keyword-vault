@@ -15,6 +15,8 @@ pub struct Config {
     pub public_origin: Option<String>,
     /// 登入 cookie 要不要加 `Secure`。沒設定時看 `KV_PUBLIC_URL` 是不是 https。
     pub cookie_secure: bool,
+    /// 前面有幾層可信任的反向代理（`ACCESS_TRUSTED_PROXIES`），用來判斷對方的位址。
+    pub clients: access_kit::ClientResolver,
     /// `~` 後面沒寫數字時的距離。
     pub default_slop: u32,
     pub segmentation_dict: Option<PathBuf>,
@@ -41,6 +43,9 @@ impl Config {
             ),
             public_origin: public_url.as_deref().and_then(origin_of),
             cookie_secure,
+            clients: access_kit::ClientResolver::from_env().map_err(|_| {
+                anyhow::anyhow!("ACCESS_TRUSTED_PROXIES must be a whole number from 0 to 8")
+            })?,
             default_slop: parse_var("KV_DEFAULT_SLOP", 20)?,
             segmentation_dict: var("KV_SEGMENTATION_DICT").map(PathBuf::from),
             setup_token: crate::setup::SetupToken::from_env()?,

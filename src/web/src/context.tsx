@@ -13,7 +13,16 @@ interface AppState {
   logout: () => Promise<void>;
   /** 改了顯示名稱之後更新畫面上的名字 */
   setUser: (user: User) => void;
+  drafts: Drafts;
 }
+
+/** 語法解剖裡還沒另存的草稿，照起點的編號放（練習語法是 null）。 */
+export interface InspectorDraft {
+  expression: string;
+  filter: string;
+  name: string;
+}
+type Drafts = Map<number | null, InspectorDraft>;
 
 const Ctx = createContext<AppState | null>(null);
 
@@ -21,6 +30,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [meta, setMeta] = useState<Meta | null>(null);
   const [auth, setAuth] = useState<AuthState | null>(null);
   const [authError, setAuthError] = useState<string | null>(null);
+  // 只放在記憶體裡：離開頁面再回來還在，登出或換人就清掉
+  const [drafts] = useState<Drafts>(() => new Map());
+  const userId = auth?.user?.id;
+  useEffect(() => drafts.clear(), [drafts, userId]);
 
   useEffect(() => {
     api.meta().then(setMeta).catch(() => setMeta(null));
@@ -67,8 +80,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const setUser = useCallback((user: User) => setAuth((a) => (a ? { ...a, user } : a)), []);
 
   const value = useMemo<AppState>(
-    () => ({ meta, auth, authError, login, setup, logout, setUser }),
-    [meta, auth, authError, login, setup, logout, setUser],
+    () => ({ meta, auth, authError, login, setup, logout, setUser, drafts }),
+    [meta, auth, authError, login, setup, logout, setUser, drafts],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
@@ -80,12 +93,19 @@ export function useApp(): AppState {
   return v;
 }
 
-/** 登入之後的頁面用：一定有使用者。 */
 /** 目前登入的人；不在 <AppProvider> 裡或還沒登入時是 null（給可以獨立使用的元件）。 */
 export function useOptionalUser(): User | null {
   return useContext(Ctx)?.auth?.user ?? null;
 }
 
+/** 同一次登入裡共用的草稿；不在 <AppProvider> 裡時只在這個元件裡有效。 */
+export function useDrafts(): Drafts {
+  const shared = useContext(Ctx)?.drafts;
+  const [own] = useState<Drafts>(() => new Map());
+  return shared ?? own;
+}
+
+/** 登入之後的頁面用：一定有使用者。 */
 export function useUser(): User {
   const { auth } = useApp();
   if (!auth?.user) throw new Error("useUser must be used after sign-in");

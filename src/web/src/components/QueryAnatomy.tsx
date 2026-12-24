@@ -44,9 +44,7 @@ export function QueryAnatomy({
       </div>
       <div className="anatomy-layout">
         <div className="anatomy-diagram">
-          <div className="anatomy-root">
-            <span>●</span> 寫入的順序與括號 <small>點選節點查看</small>
-          </div>
+          <p className="anatomy-root">照寫的順序和括號由上往下排，縮排越深、括號越裡面。點一個節點看說明。</p>
           <div className="anatomy-rows">
             <svg
               className="anatomy-wires"
@@ -91,7 +89,7 @@ export function QueryAnatomy({
                 <span className="node-text">{c.text ?? "括號群組"}</span>
                 <span className="node-kind">
                   {c.kind === "group"
-                    ? `( ${parents(i).length + 1} )`
+                    ? `第 ${parents(i).length + 1} 層`
                     : c.kind === "proximity"
                       ? `~${c.slop}`
                       : "詞"}
@@ -110,18 +108,22 @@ export function QueryAnatomy({
           <span className="eyebrow">
             節點 {String(index + 1).padStart(2, "0")}
           </span>
-          <h3>{current.text ?? "把一組條件放在一起"}</h3>
+          <h3>{current.text ?? "括號群組"}</h3>
           <p>
             {current.negated
-              ? "直接排除此節點"
+              ? "這個節點被 ! 直接排除"
               : excludedParent
                 ? "位於排除群組內"
-                : "此節點沒有直接排除"}
+                : current.kind === "group"
+                  ? "把括號裡的條件當成一組"
+                  : "符合這個詞的內容會被找出來"}
           </p>
           <dl>
             <div>
               <dt>前接運算子</dt>
-              <dd>{current.joiner ?? "起點 / 隱含連接"}</dd>
+              <dd>
+                {[current.joiner, current.negated ? "NOT（排除）" : null].filter(Boolean).join(" ") || "沒有，是這一層的開頭"}
+              </dd>
             </div>
             <div>
               <dt>所屬群組</dt>

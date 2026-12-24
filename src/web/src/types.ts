@@ -79,7 +79,14 @@ export interface KeywordDetail extends Keyword {
   terms: string[];
   clauses: Clause[];
   refs: Linked[];
+  /** 直接用到它的組合關鍵字 */
   dependents: Linked[];
+  /** 直接或間接用到它的組合關鍵字；刪除時會一起刪掉 */
+  descendants: Linked[];
+  /** `descendants` 裡有幾個是別人的、所以刪不了；管理員是 0 */
+  cascade_blocked: number;
+  /** 擁有者看不到其中一個引用了，語法停在原來的內容 */
+  frozen: boolean;
 }
 
 export interface KeywordPage {
@@ -161,7 +168,15 @@ export interface Clause {
 
 export type CheckResult =
   | { valid: true; query_string: string; terms: string[]; clauses: Clause[] }
-  | { valid: false; error: { message: string; position: number } };
+  | { valid: false; error: { message: string; /** 從 0 算；說不出位置時是 null */ position: number | null } };
+
+/** `POST /tools/logic`：和存檔用同一套判斷 */
+export type LogicPreview = CheckResult & {
+  /** 用到的編號，照出現順序；看不到或不存在的沒有主題 */
+  refs: Linked[];
+  /** 展開之後的語法，`valid` 時才有 */
+  expression?: string;
+};
 
 export interface InspectInput {
   expression: string;

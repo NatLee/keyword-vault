@@ -18,13 +18,13 @@
 | 方法 | 路徑 | 內容 | 回應 |
 |---|---|---|---|
 | GET | `/auth/state` | | `{setup_required, user}`，沒登入時 `user` 是 `null` |
-| POST | `/auth/setup` | `{username, display_name?, password, setup_token?}` | 建立第一個管理員並登入；已經有帳號時不能用 |
+| POST | `/auth/setup` | `{username, display_name?, password, setup_token?}` | 建立第一個管理員並登入；已經有帳號時不能用。沒有經過代理的本機連線可以不帶 `setup_token` |
 | POST | `/auth/login` | `{username, password}` | `User` |
 | POST | `/auth/logout` | | |
 | PATCH | `/auth/me` | `{display_name}` | `User` |
-| POST | `/auth/password` | `{current_password, new_password}` | 其他裝置的登入會失效 |
+| POST | `/auth/password` | `{current_password, new_password}` | 其他裝置的登入會失效；目前的密碼輸錯太多次回 429，和登入共用同一份次數 |
 
-`User` 是 `{id, username, display_name, role}`，`role` 是 `admin` 或 `member`。帳號 3–32 個字元（`A-Z a-z 0-9 _ . -`），密碼 8–200 個字元（以字元計；自行註冊、管理員新增或重設、改自己的密碼都是同一條規則），顯示名稱 1–40 個字元。
+`User` 是 `{id, username, display_name, role}`，`role` 是 `admin` 或 `member`。帳號 3–64 個字元（`A-Z a-z 0-9 _ . -`），密碼 8–200 個字元（以字元計；自行註冊、管理員新增或重設、改自己的密碼都是同一條規則），顯示名稱 1–100 個字元。
 
 ## 帳號和群組
 
@@ -50,7 +50,7 @@
 | POST | `/keywords` | 新增。一般關鍵字給 `expression`，組合關鍵字給 `logic` |
 | GET | `/keywords/random` | 隨機一個別人看得到的關鍵字，沒有時是 `null` |
 | GET | `/keywords/{id}` | `KeywordDetail` |
-| PATCH | `/keywords/{id}` | 修改，回 `{keyword, cascaded}`；`cascaded` 是跟著更新的組合關鍵字數量 |
+| PATCH | `/keywords/{id}` | 修改，回 `{keyword, cascaded}`；`cascaded` 是跟著更新的組合關鍵字數量。組合關鍵字的擁有者如果已經看不到它引用的某個關鍵字（改成私人、或離開群組），那個組合會停在原來的內容，不跟著更新；重新分享之後補上 |
 | DELETE | `/keywords/{id}` | 有組合關鍵字用到它時回 409；加 `?cascade=true` 連它們一起刪。回 `{deleted}` |
 | GET | `/keywords/{id}/history` | `[{id, expression, user_name, created_at}]`，新的在前面；`expression` 是那次修改**之前**的語法 |
 | PUT / DELETE | `/keywords/{id}/favorite` | 收藏 / 取消收藏，回 `{favorite}` |
@@ -82,7 +82,7 @@
 }
 ```
 
-組合關鍵字把 `expression` 換成 `"logic": "(#3|#5)!#8"`，至少要用到兩個不同、而且自己看得到的關鍵字。`visibility` 是 `private`（預設）、`group` 或 `public`。主題最多 100 個字元；標籤最多 10 個，每個最多 30 個字元，不能有分號（`;`、`；`，CSV 用它分隔標籤）。一般關鍵字和組合關鍵字不能互換。
+組合關鍵字把 `expression` 換成 `"logic": "(#3|#5)!#8"`，至少要用到兩個不同、而且自己看得到的關鍵字。`logic` 最多 2,000 個字元，展開後最多 50,000 個字元。`visibility` 是 `private`（預設）、`group` 或 `public`。主題最多 100 個字元；標籤最多 10 個，每個最多 30 個字元，不能有分號（`;`、`；`，CSV 用它分隔標籤）。一般關鍵字和組合關鍵字不能互換。
 
 ### CSV 匯入與匯出
 
@@ -127,7 +127,15 @@
 }
 ```
 
-`KeywordDetail` 多了 `query_string`、`terms`（用到的詞）、`refs`（組合關鍵字引用的關鍵字）和 `dependents`（用到它的組合關鍵字），後兩個是 `[{id, theme}]`；看不到的關鍵字 `theme` 是 `null`。
+`KeywordDetail` 多了 `query_string`、`terms`（用到的詞）、`clauses`（見[語法結構](#語法結構解剖工作台)）和下面這幾個欄位。關鍵字的清單都是 `[{id, theme}]`，看不到的關鍵字 `theme` 是 `null`。
+
+| 欄位 | 說明 |
+|---|---|
+| `refs` | 組合關鍵字引用的關鍵字 |
+| `dependents` | 直接用到它的組合關鍵字 |
+| `descendants` | 直接或間接用到它的所有組合關鍵字；用 `cascade=true` 刪除時會一起刪掉 |
+| `cascade_blocked` | `descendants` 裡有幾個是別人的、所以你刪不了。管理員一律是 0；大於 0 時刪除會回 409 |
+| `frozen` | 組合關鍵字的**擁有者**已經看不到其中一個引用，語法停在原來的內容、不再跟著更新。主題、標籤和分享範圍還是可以改（PATCH 不帶 `logic`） |
 
 誰看得到：自己的全部、`public` 的全部、`group` 的要和擁有者在同一個群組。管理員也一樣，看不到別人的 `private`。只有擁有者能修改；擁有者和管理員能刪除（管理員只刪得到自己看得到的）。
 
@@ -147,9 +155,25 @@
 | 方法 | 路徑 | 內容 | 回應 |
 |---|---|---|---|
 | POST | `/tools/check` | `{expression, precise?}` | `{valid: true, query_string, terms}` 或 `{valid: false, error: {message, position}}`，`position` 從 0 算 |
+| POST | `/tools/logic` | `{logic, keyword_id?}` | 存檔前預覽組合方式，見下面 |
 | POST | `/tools/diff` | `{a, b}` | `{same, segments: [{op, text}]}`，`op` 是 `equal`、`insert`、`delete` |
 
 `precise`（預設 `true`）會把每個詞加上引號當成完整的詞；設成 `false` 時詞照原樣送出，`*` 這類 Lucene 語法才有作用。
+
+`/tools/logic` 和新增、修改組合關鍵字用同一套判斷：預覽說可以的就存得進去，說不行的理由也和存檔時一樣。修改既有的組合時帶 `keyword_id`（要是自己的），才檢查得出引用自己或循環引用。成功回：
+
+```json
+{
+  "valid": true,
+  "refs": [{ "id": 3, "theme": "手搖飲" }, { "id": 5, "theme": "咖啡" }],
+  "expression": "(珍珠奶茶|波霸奶茶)|(咖啡|拿鐵)",
+  "query_string": "(\"珍珠奶茶\" OR \"波霸奶茶\") OR (\"咖啡\" OR \"拿鐵\")",
+  "terms": ["珍珠奶茶", "波霸奶茶", "咖啡", "拿鐵"],
+  "clauses": ["…"]
+}
+```
+
+不能存時回 `{valid: false, refs, error: {message, position: null}}`；`refs` 裡看不到或不存在的編號，`theme` 是 `null`。這個端點只給網頁用（cookie 登入），不在 REST／MCP 的操作清單裡。
 
 ```bash
 curl -b cookies.txt -H 'content-type: application/json' \

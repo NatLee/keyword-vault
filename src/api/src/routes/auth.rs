@@ -1,6 +1,7 @@
+use access_kit::ClientAddr;
 use axum::{
-    extract::State,
-    http::{header, HeaderMap},
+    extract::{FromRequestParts, State},
+    http::{header, request::Parts, HeaderMap},
     response::{IntoResponse, Response},
     Json,
 };
@@ -12,6 +13,28 @@ use crate::{
     error::{AppError, AppResult},
     state::AppState,
 };
+
+/// 對方是誰：登入次數限制，和第一次設定能不能免權杖。
+pub struct Client {
+    addr: ClientAddr,
+    /// 從這台機器直接連進來，沒有經過任何代理
+    direct_loopback: bool,
+}
+
+impl FromRequestParts<AppState> for Client {
+    type Rejection = std::convert::Infallible;
+
+    async fn from_request_parts(
+        parts: &mut Parts,
+        state: &AppState,
+    ) -> Result<Self, Self::Rejection> {
+        let peer = access_kit::socket_peer(&parts.extensions);
+        Ok(Self {
+            addr: state.config.clients.resolve(&parts.headers, peer),
+            direct_loopback: access_kit::is_direct_loopback(&parts.headers, peer),
+        })
+    }
+}
 
 #[derive(sqlx::FromRow)]
 struct LoginRow {
@@ -34,14 +57,14 @@ async fn user_count(state: &AppState) -> AppResult<i64> {
 /// 前端一開始問的：要不要先建立管理員、現在是誰登入。
 pub async fn state(
     State(state): State<AppState>,
-    peer: crate::setup::Peer,
+    client: Client,
     headers: HeaderMap,
 ) -> AppResult<Json<Value>> {
     let user = auth::optional_user(&state.db, &headers).await?;
     let required = user_count(&state).await? == 0;
     Ok(Json(json!({
         "setup_required": required,
-        "setup_token_required": required && !crate::setup::is_loopback(&peer),
+        "setup_token_required": required && !client.direct_loopback,
         "setup_token_configured": required && state.config.setup_token.is_some(),
         "user": user,
     })))
@@ -64,13 +87,13 @@ pub struct SetupBody {
 /// 第一次使用：建立管理員。已經有帳號之後這個 API 就關掉。
 pub async fn setup(
     State(state): State<AppState>,
-    peer: crate::setup::Peer,
+    client: Client,
     Json(body): Json<SetupBody>,
 ) -> AppResult<Response> {
     if user_count(&state).await? > 0 {
         return Err(AppError::conflict("已經設定過了，請直接登入"));
     }
-    if !crate::setup::is_loopback(&peer)
+    if !client.direct_loopback
         && !state.config.setup_token.as_ref().is_some_and(|expected| {
             body.setup_token
                 .as_deref()
@@ -93,34 +116,37 @@ pub struct LoginBody {
     password: String,
 }
 
+fn login_error(error: access_kit::AccessError) -> AppError {
+    auth::password_error(error, "登入失敗太多次，請 5 分鐘後再試")
+}
+
 pub async fn login(
     State(state): State<AppState>,
+    client: Client,
     Json(body): Json<LoginBody>,
 ) -> AppResult<Response> {
     let username = body.username.trim().to_lowercase();
-    state.limiter.check(&username)?;
+    // 先記一次再去查帳號、算雜湊；密碼對了才會退回
+    let attempt = state
+        .login_guard
+        .attempt(client.addr, &username)
+        .map_err(login_error)?;
     let row = sqlx::query_as::<_, LoginRow>(
         "SELECT id, username, display_name, role, password_hash, disabled, account_status, password_login_enabled FROM users WHERE username = ?",
     )
     .bind(&username)
     .fetch_optional(&state.db)
     .await?;
-    let ok = match &row {
-        Some(row) if row.password_login_enabled => {
-            auth::verify_password(body.password, row.password_hash.clone()).await
-        }
-        Some(_) => {
-            let _ = auth::hash_password(body.password).await;
-            false
-        }
-        None => {
-            // 帳號不存在時也算一次雜湊，回應時間才不會洩漏帳號存不存在
-            let _ = auth::hash_password(body.password).await;
-            false
-        }
-    };
+    // 帳號不存在或沒有密碼登入時一樣會花時間算一次，回應時間才不會洩漏帳號存不存在
+    let stored = row
+        .as_ref()
+        .filter(|row| row.password_login_enabled)
+        .map(|row| row.password_hash.clone());
+    let ok = attempt
+        .verify(body.password, stored)
+        .await
+        .map_err(login_error)?;
     let Some(row) = row.filter(|_| ok) else {
-        state.limiter.record_failure(&username);
         return Err(AppError::Unauthorized("帳號或密碼不對".into()));
     };
     if row.account_status != "active" {
@@ -133,7 +159,6 @@ pub async fn login(
     if row.disabled != 0 {
         return Err(AppError::forbidden("這個帳號已經停用"));
     }
-    state.limiter.clear(&username);
     let user = CurrentUser {
         id: row.id,
         username: row.username,
@@ -177,14 +202,25 @@ pub struct PasswordBody {
 pub async fn change_password(
     State(state): State<AppState>,
     user: CurrentUser,
+    client: Client,
     headers: HeaderMap,
     Json(body): Json<PasswordBody>,
 ) -> AppResult<Json<Value>> {
+    // 拿到別人的 session 也不能在這裡一直猜密碼
+    let limited = |error| auth::password_error(error, "密碼錯誤太多次，請 5 分鐘後再試");
+    let attempt = state
+        .login_guard
+        .attempt(client.addr, &user.username)
+        .map_err(limited)?;
     let hash: String = sqlx::query_scalar("SELECT password_hash FROM users WHERE id = ?")
         .bind(user.id)
         .fetch_one(&state.db)
         .await?;
-    if !auth::verify_password(body.current_password, hash).await {
+    if !attempt
+        .verify(body.current_password, Some(hash))
+        .await
+        .map_err(limited)?
+    {
         return Err(AppError::bad("目前的密碼不對"));
     }
     auth::set_password(&state.db, user.id, &body.new_password).await?;

@@ -1,22 +1,23 @@
-import { Register } from "./pages/Register";
-import { useEffect } from "react";
+import { lazy, useEffect } from "react";
 import { authorizeNext, providerError } from "./lib/access";
 import { Navigate, Route, Routes, useLocation } from "react-router";
 import { Layout } from "./components/Layout";
 import { ErrorBanner, Loading } from "./components/ui";
 import { useApp } from "./context";
-import { Compare } from "./pages/Compare";
 import { Dashboard } from "./pages/Dashboard";
-import { Guide } from "./pages/Guide";
 import { KeywordDetailPage } from "./pages/KeywordDetail";
 import { Keywords } from "./pages/Keywords";
-import { Login } from "./pages/Login";
 import { FirstLogin } from "./pages/FirstLogin";
-import { Settings } from "./pages/Settings";
-import { Access } from "./pages/Access";
-import { Consent } from "./pages/Consent";
-import "./access.css";
-import { Inspector } from "./pages/Inspector";
+import { Login } from "./pages/Login";
+import { Register } from "./pages/Register";
+
+// 每天用的工作台、語法庫和詳情放在主檔；其他頁面第一次打開才下載
+const Inspector = lazy(() => import("./pages/Inspector").then((m) => ({ default: m.Inspector })));
+const Compare = lazy(() => import("./pages/Compare").then((m) => ({ default: m.Compare })));
+const Guide = lazy(() => import("./pages/Guide").then((m) => ({ default: m.Guide })));
+const Settings = lazy(() => import("./pages/Settings").then((m) => ({ default: m.Settings })));
+const Access = lazy(() => import("./pages/Access").then((m) => ({ default: m.Access })));
+const Consent = lazy(() => import("./pages/Consent").then((m) => ({ default: m.Consent })));
 
 function ContinueAuthorization({to}:{to:string}) { useEffect(()=>{window.location.replace(to)},[to]);return <p role="status" className="p-8">正在返回授權流程…</p>; }
 

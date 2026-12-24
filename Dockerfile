@@ -12,12 +12,23 @@ RUN pnpm build
 
 # 2. 後端
 FROM rust:1-trixie AS api
+ARG CARGO_BUILD_JOBS=2
 WORKDIR /workspace
 COPY Cargo.toml Cargo.lock ./
 COPY crates ./crates
 COPY src/api ./src/api
 COPY data/segmentation ./data/segmentation
-RUN cargo build -p keyword-vault --release --locked --jobs 2
+# The registry and target directories are BuildKit cache mounts: a rebuild after
+# a source change recompiles only this repository's own crates, and neither ends up
+# in a layer. The target cache is named per project: other images also build in
+# /workspace, and an unnamed cache would be shared with them. Cargo judges freshness
+# by modification time, which COPY keeps, so `touch` stops it from reusing an
+# artefact that was built from other sources.
+RUN --mount=type=cache,target=/usr/local/cargo/registry \
+    --mount=type=cache,id=keyword-vault-target,target=/workspace/target \
+    find crates src/api data -type f -exec touch {} + && \
+    cargo build -p keyword-vault --release --locked \
+    && cp target/release/keyword-vault /usr/local/bin/keyword-vault
 
 # 3. Internal, nonroot API runtime
 FROM debian:trixie-slim AS runtime
@@ -25,7 +36,7 @@ RUN useradd --uid 10001 --create-home --home-dir /home/app --shell /usr/sbin/nol
     && mkdir -p /app/data \
     && chown app /app/data
 WORKDIR /app
-COPY --from=api /workspace/target/release/keyword-vault /usr/local/bin/keyword-vault
+COPY --from=api /usr/local/bin/keyword-vault /usr/local/bin/keyword-vault
 ENV KV_BIND=0.0.0.0:8686 \
     KV_DATA_DIR=/app/data \
     KV_STATIC_DIR=/app/web

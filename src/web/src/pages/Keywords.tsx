@@ -1,5 +1,4 @@
 import {
-  ArrowUpRight,
   ChevronLeft,
   ChevronRight,
   Download,
@@ -7,12 +6,13 @@ import {
   KeyRound,
   LayoutGrid,
   List,
+  ListTree,
   MessageSquare,
   Plus,
   Search,
   X,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { api } from "../api";
 import { Expression } from "../components/Expression";
@@ -31,7 +31,7 @@ import {
   PageHeader,
   useToast,
 } from "../components/ui";
-import { timeAgo } from "../lib/format";
+import { dateTime, whenText } from "../lib/format";
 import { errorText, useAsync, useDebounced } from "../lib/hooks";
 import type { Keyword, Kind, ListFilter, Scope, Sort, Visibility } from "../types";
 
@@ -87,62 +87,61 @@ function useFilter() {
   return [filter, update] as const;
 }
 
-function KeywordRow({
-  keyword,
-  onFavorite,
-}: {
-  keyword: Keyword;
-  onFavorite: () => void;
-}) {
+const NO_FILTER = { q: "", tag: "", scope: "all", kind: "", visibility: "" } as const;
+
+type View = "cards" | "index";
+const VIEW_KEY = "kv.library.view";
+
+/** 檢視方式記在瀏覽器裡，下次打開還是同一種。 */
+function useView() {
+  const [view, setView] = useState<View>(() => {
+    try {
+      return localStorage.getItem(VIEW_KEY) === "index" ? "index" : "cards";
+    } catch {
+      return "cards";
+    }
+  });
+  const choose = (next: View) => {
+    setView(next);
+    try {
+      localStorage.setItem(VIEW_KEY, next);
+    } catch {
+      // 存不了就只在這次生效
+    }
+  };
+  return [view, choose] as const;
+}
+
+function KeywordRow({ keyword, onFavorite }: { keyword: Keyword; onFavorite: () => void }) {
   return (
-    <li
-      className={`keyword-record ${keyword.is_combination ? "is-combination" : ""} flex gap-3 px-4 py-4 sm:px-5`}
-    >
-      <span className="record-index" aria-hidden="true">
-        {String(keyword.id).padStart(3, "0")}
-      </span>
-      <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <Link
-            to={`/keywords/${keyword.id}`}
-            className="record-title font-semibold hover:text-brand-700 dark:hover:text-brand-300"
-          >
-            {keyword.theme}
-          </Link>
-          <KeywordBadges keyword={keyword} />
-          {keyword.tags.map((t) => (
-            <TagLink key={t} tag={t} />
-          ))}
-        </div>
-        <Link
-          to={`/keywords/${keyword.id}`}
-          className="record-expression mt-2 block text-zinc-700 dark:text-zinc-200"
-          tabIndex={-1}
-        >
-          <Expression value={keyword.expression} clamp />
-        </Link>
-        <p className="mt-2 flex flex-wrap items-center gap-x-3 text-xs text-zinc-500 dark:text-zinc-400">
-          <span className="font-mono">#{keyword.id}</span>
-          <span>{keyword.owner.display_name}</span>
-          <span>{timeAgo(keyword.updated_at)}更新</span>
-          {keyword.comment_count > 0 && (
-            <span className="inline-flex items-center gap-1">
-              <MessageSquare className="size-4" /> {keyword.comment_count}
-            </span>
-          )}
-        </p>
+    <li className={`keyword-record ${keyword.is_combination ? "is-combination" : ""}`}>
+      <span className="record-index">#{keyword.id}</span>
+      <Link to={`/keywords/${keyword.id}`} className="record-title">
+        {keyword.theme}
+      </Link>
+      <FavoriteButton favorite={keyword.favorite} onToggle={onFavorite} />
+      <Link to={`/keywords/${keyword.id}`} className="record-expression" tabIndex={-1}>
+        <Expression value={keyword.expression} clamp />
+      </Link>
+      <div className="record-chips">
+        <KeywordBadges keyword={keyword} />
+        {keyword.tags.map((t) => (
+          <TagLink key={t} tag={t} />
+        ))}
       </div>
-      <div className="record-actions shrink-0">
-        <Link
-          className="record-draft"
-          to={`/inspect?keyword=${keyword.id}`}
-          aria-label={`拆解與試寫：${keyword.theme}`}
-        >
-          <ArrowUpRight className="size-4" />
-          <span>拆解與試寫</span>
-        </Link>
-        <FavoriteButton favorite={keyword.favorite} onToggle={onFavorite} />
-      </div>
+      <p className="record-meta">
+        <span>{keyword.owner.display_name}</span>
+        <span title={dateTime(keyword.updated_at)}>{whenText(keyword.updated_at, "更新")}</span>
+        {keyword.comment_count > 0 && (
+          <span className="inline-flex items-center gap-1" title={`${keyword.comment_count} 則留言`}>
+            <MessageSquare className="size-4" /> {keyword.comment_count}
+          </span>
+        )}
+      </p>
+      <Link className="record-draft" to={`/inspect?keyword=${keyword.id}`} aria-label={`拆解與試寫：${keyword.theme}`}>
+        <ListTree className="size-4" />
+        <span>拆解與試寫</span>
+      </Link>
     </li>
   );
 }
@@ -155,14 +154,23 @@ export function Keywords() {
   const debounced = useDebounced(search, 300);
   const [creating, setCreating] = useState(false);
   const [importing, setImporting] = useState(false);
-  const [view, setView] = useState<"cards" | "index">("cards");
+  const [view, setView] = useView();
 
   // 搜尋框停下來之後才寫進網址
+  const written = useRef(filter.q);
   useEffect(() => {
-    if (debounced !== filter.q) update({ q: debounced });
+    if (debounced === filter.q) return;
+    written.current = debounced;
+    update({ q: debounced });
     // 只在輸入變了的時候同步
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [debounced]);
+  // 網址從別的地方變了（點標籤、點導覽、清除篩選）：搜尋框跟著變
+  useEffect(() => {
+    if (filter.q === written.current) return;
+    written.current = filter.q;
+    setSearch(filter.q);
+  }, [filter.q]);
 
   const query: ListFilter = {
     q: filter.q,
@@ -172,7 +180,7 @@ export function Keywords() {
     visibility: filter.visibility || undefined,
     sort: filter.sort,
   };
-  const { data, setData, error, loading, reload } = useAsync(
+  const { data, setData, error, stale, reload } = useAsync(
     () => api.keywords({ ...query, page: filter.page, page_size: PAGE_SIZE }),
     [filter.q, filter.tag, filter.scope, filter.kind, filter.visibility, filter.sort, filter.page],
   );
@@ -181,69 +189,57 @@ export function Keywords() {
   const toggleFavorite = async (keyword: Keyword) => {
     try {
       const { favorite } = await api.setFavorite(keyword.id, !keyword.favorite);
-      setData(
-        (page) =>
-          page && {
-            ...page,
-            items: page.items.map((k) =>
-              k.id === keyword.id ? { ...k, favorite } : k,
-            ),
-          },
-      );
+      setData((page) => page && { ...page, items: page.items.map((k) => (k.id === keyword.id ? { ...k, favorite } : k)) });
     } catch (e) {
       toast(errorText(e), "error");
     }
   };
 
   const pages = data ? Math.max(1, Math.ceil(data.total / data.page_size)) : 1;
-  const filtered = Boolean(
-    filter.q || filter.tag || filter.kind || filter.visibility || filter.scope !== "all",
-  );
+  // 網址上的頁碼超過最後一頁（篩選變少、關鍵字被刪掉）：回到最後一頁
+  const beyond = !stale && data !== undefined && filter.page > pages;
+  useEffect(() => {
+    if (beyond) update({ page: pages });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [beyond]);
+
+  const filtered = Boolean(filter.q || filter.tag || filter.kind || filter.visibility || filter.scope !== "all");
+  const clearAll = () => update(NO_FILTER);
 
   return (
     <PageBody>
       <PageHeader
         title="語法庫"
-        subtitle="一份語法，一張索引卡。從主題分冊裡，找到值得重用的知識。"
+        subtitle="每份語法一張索引卡"
         actions={
           <>
-            <button
-              className="btn btn-secondary"
-              onClick={() => setImporting(true)}
-            >
-              <FileUp className="size-4" /> 匯入
+            <button className="btn btn-secondary is-compact" onClick={() => setImporting(true)}>
+              <FileUp className="size-4" /> <span>匯入</span>
             </button>
-            <a
-              className="btn btn-secondary"
-              href={api.exportUrl(query)}
-              download
-            >
-              <Download className="size-4" /> 匯出 CSV
+            <a className="btn btn-secondary is-compact" href={api.exportUrl(query)} download>
+              <Download className="size-4" /> <span>匯出 CSV</span>
             </a>
-            <button
-              className="btn btn-primary"
-              onClick={() => setCreating(true)}
-            >
+            <button className="btn btn-primary" onClick={() => setCreating(true)}>
               <Plus className="size-4" /> 新增關鍵字
             </button>
           </>
         }
       />
 
-      <div className="library-filters mb-6 flex flex-col gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <label className="relative min-w-52 flex-1">
-            <span className="visually-hidden">搜尋</span>
-            <Search className="pointer-events-none absolute top-2.5 left-3 size-4 text-zinc-400" />
-            <input
-              className="input pl-9"
-              placeholder="搜尋主題或語法裡的字…"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-          </label>
+      <div className="library-filters">
+        <label className="search-field">
+          <span className="visually-hidden">搜尋</span>
+          <Search className="size-4" />
+          <input
+            className="input"
+            placeholder="搜尋主題或語法裡的字…"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+        </label>
+        <div className="library-selects">
           <select
-            className="input w-auto"
+            className="input"
             aria-label="種類"
             value={filter.kind}
             onChange={(e) => update({ kind: e.target.value as Kind | "" })}
@@ -253,7 +249,7 @@ export function Keywords() {
             <option value="combination">組合關鍵字</option>
           </select>
           <select
-            className="input w-auto"
+            className="input"
             aria-label="分享範圍"
             value={filter.visibility}
             onChange={(e) => update({ visibility: e.target.value as Visibility | "" })}
@@ -263,48 +259,26 @@ export function Keywords() {
             <option value="group">群組</option>
             <option value="public">公開</option>
           </select>
-          <select
-            className="input w-auto"
-            aria-label="排序"
-            value={filter.sort}
-            onChange={(e) => update({ sort: e.target.value as Sort })}
-          >
+          <select className="input" aria-label="排序" value={filter.sort} onChange={(e) => update({ sort: e.target.value as Sort })}>
             <option value="updated">最近更新</option>
             <option value="created">最近新增</option>
-            <option value="theme">主題</option>
+            <option value="theme">依主題排序</option>
           </select>
         </div>
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-          <div
-            className="segmented"
-            role="tablist"
-            aria-label="範圍"
-          >
-            {SCOPES.map((s) => (
-              <button
-                key={s.value}
-                role="tab"
-                aria-selected={filter.scope === s.value}
-                onClick={() => update({ scope: s.value })}
-              >
-                {s.label}
-              </button>
-            ))}
-          </div>
-          <div className="archive-view segmented" role="group" aria-label="檢視方式">
-            <button
-              aria-pressed={view === "cards"}
-              onClick={() => setView("cards")}
-            >
-              <LayoutGrid className="size-4" /> 索引卡
+        <div className="segmented" role="radiogroup" aria-label="範圍">
+          {SCOPES.map((s) => (
+            <button key={s.value} role="radio" aria-checked={filter.scope === s.value} onClick={() => update({ scope: s.value })}>
+              {s.label}
             </button>
-            <button
-              aria-pressed={view === "index"}
-              onClick={() => setView("index")}
-            >
-              <List className="size-4" /> 清單
-            </button>
-          </div>
+          ))}
+        </div>
+        <div className="archive-view segmented" role="group" aria-label="檢視方式">
+          <button aria-pressed={view === "cards"} onClick={() => setView("cards")}>
+            <LayoutGrid className="size-4" /> 索引卡
+          </button>
+          <button aria-pressed={view === "index"} onClick={() => setView("index")}>
+            <List className="size-4" /> 清單
+          </button>
         </div>
       </div>
 
@@ -312,35 +286,23 @@ export function Keywords() {
         <aside className="subject-index">
           <div className="subject-index-title">
             <h2>主題分冊</h2>
-            <small>依你可讀取的語法編目</small>
+            <small>一個標籤就是一冊</small>
           </div>
-          <button
-            className={!filter.tag ? "active" : ""}
-            onClick={() => update({ tag: "" })}
-            aria-pressed={!filter.tag}
-          >
+          <button className={!filter.tag ? "active" : ""} onClick={() => update({ tag: "" })} aria-pressed={!filter.tag}>
             <span>所有主題</span>
-            <span>↗</span>
           </button>
-          {tags.data?.map((t, index) => (
+          {tags.data?.map((t) => (
             <button
               key={t.name}
               className={filter.tag === t.name ? "active" : ""}
               aria-pressed={filter.tag === t.name}
-              onClick={() =>
-                update({ tag: filter.tag === t.name ? "" : t.name })
-              }
+              onClick={() => update({ tag: filter.tag === t.name ? "" : t.name })}
             >
-              <small>{String(index + 1).padStart(2, "0")}</small>
               <span>{t.name}</span>
               <b>{t.count}</b>
             </button>
           ))}
           {tags.error && <p className="hint p-3">{tags.error}</p>}
-          <div className="subject-index-foot">
-            同一份語法可收錄於多個分冊。
-            <Link to="/inspect">開啟語法推敲桌 ↗</Link>
-          </div>
         </aside>
         <div className="catalogue-results">
           {filter.tag && (
@@ -348,77 +310,59 @@ export function Keywords() {
               <span>
                 目前分冊：<strong>{filter.tag}</strong>
               </span>
-              <button
-                onClick={() => update({ tag: "" })}
-                aria-label="清除主題篩選"
-              >
-                <X className="size-3" /> 清除
+              <button onClick={() => update({ tag: "" })} aria-label="清除主題篩選">
+                <X className="size-4" /> 清除
               </button>
             </div>
           )}
           {error && <ErrorBanner message={error} />}
-          {loading && !data && <Loading />}
+          {!data && !error && <Loading />}
           {data && (
-            <section
-              className={`catalogue ${view === "cards" ? "card-view" : "list-view"} ${loading ? "opacity-70" : ""}`}
-            >
-              <div className="library-caption">
-                <span>{filter.tag ? `分冊：${filter.tag}` : "全部館藏"}</span>
-                <span>
-                  {data.total.toLocaleString()} 個語法 /{" "}
-                  {filter.sort === "theme"
-                    ? "依主題"
-                    : filter.sort === "created"
-                      ? "最近新增"
-                      : "最近更新"}
-                </span>
+            <section className={`catalogue ${view === "cards" ? "card-view" : "list-view"}`} aria-busy={stale}>
+              <div className="library-caption" role="status">
+                <span>{stale ? "更新中…" : `${filtered ? "符合條件的有" : "全部館藏"} ${data.total.toLocaleString()} 個語法`}</span>
+                {filtered && (
+                  <button type="button" onClick={clearAll}>
+                    清除全部篩選
+                  </button>
+                )}
               </div>
               {data.items.length === 0 ? (
-                <Empty
-                  icon={KeyRound}
-                  title={filtered ? "沒有符合條件的關鍵字" : "還沒有關鍵字"}
-                >
-                  {filtered
-                    ? "換個搜尋的字，或把篩選條件拿掉。"
-                    : "按右上角的「新增關鍵字」寫第一個，或從 CSV 匯入。"}
-                </Empty>
+                !beyond && (
+                  <Empty icon={KeyRound} title={filtered ? "沒有符合條件的關鍵字" : "還沒有關鍵字"}>
+                    {filtered ? "換個搜尋的字，或清除篩選條件再看看。" : "按「新增關鍵字」寫第一個，或從 CSV 匯入。"}
+                  </Empty>
+                )
               ) : (
                 <ul className="catalogue-records">
                   {data.items.map((k) => (
-                    <KeywordRow
-                      key={k.id}
-                      keyword={k}
-                      onFavorite={() => void toggleFavorite(k)}
-                    />
+                    <KeywordRow key={k.id} keyword={k} onFavorite={() => void toggleFavorite(k)} />
                   ))}
                 </ul>
               )}
-              <div className="flex items-center justify-between border-t border-zinc-100 px-4 py-3 text-sm text-zinc-500 sm:px-5 dark:border-zinc-800 dark:text-zinc-400">
-                <span>共 {data.total.toLocaleString()} 個</span>
-                {pages > 1 && (
-                  <span className="flex items-center gap-1">
-                    <button
-                      className="btn btn-ghost px-2"
-                      disabled={filter.page <= 1}
-                      onClick={() => update({ page: filter.page - 1 })}
-                      aria-label="上一頁"
-                    >
-                      <ChevronLeft className="size-4" />
-                    </button>
-                    <span className="tabular-nums">
-                      {filter.page} / {pages}
-                    </span>
-                    <button
-                      className="btn btn-ghost px-2"
-                      disabled={filter.page >= pages}
-                      onClick={() => update({ page: filter.page + 1 })}
-                      aria-label="下一頁"
-                    >
-                      <ChevronRight className="size-4" />
-                    </button>
+              {pages > 1 && (
+                <nav className="library-pages" aria-label="分頁">
+                  <button
+                    className="btn btn-secondary px-2"
+                    disabled={filter.page <= 1}
+                    onClick={() => update({ page: filter.page - 1 })}
+                    aria-label="上一頁"
+                  >
+                    <ChevronLeft className="size-4" />
+                  </button>
+                  <span>
+                    第 {Math.min(filter.page, pages)} 頁，共 {pages} 頁
                   </span>
-                )}
-              </div>
+                  <button
+                    className="btn btn-secondary px-2"
+                    disabled={filter.page >= pages}
+                    onClick={() => update({ page: filter.page + 1 })}
+                    aria-label="下一頁"
+                  >
+                    <ChevronRight className="size-4" />
+                  </button>
+                </nav>
+              )}
             </section>
           )}
         </div>

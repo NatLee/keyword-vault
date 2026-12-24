@@ -190,7 +190,7 @@ pub async fn seed(state: &AppState, password: &str) -> Result<Summary> {
         user_ids.push(id);
     }
 
-    let mut tx = state.db.begin().await?;
+    let mut tx = db::begin_write(&state.db).await?;
     for (name, members) in GROUPS {
         let group_id = sqlx::query("INSERT INTO user_groups (name, created_at) VALUES (?, ?)")
             .bind(name)

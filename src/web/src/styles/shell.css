@@ -35,7 +35,7 @@
   color: var(--ink);
 }
 .vault-brand-note {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--muted);
 }
 .vault-navigation {
@@ -95,7 +95,7 @@
   font-size: 14px;
 }
 .vault-user span {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--muted);
 }
 .vault-menu {
@@ -105,7 +105,7 @@
 .workspace-body {
   max-width: 1360px;
   margin: 0 auto;
-  padding: 40px 40px 64px;
+  padding: 32px 40px 64px;
 }
 .workspace-heading h1 {
   font-family: var(--font-serif);
@@ -133,6 +133,22 @@
 }
 .vault-footer a:hover {
   color: var(--accent);
+}
+
+/* 頁首：標題在左，動作在右 */
+.workspace-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+}
+.workspace-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
 }
 
 /* 中等寬度：導覽自己排一列 */
@@ -206,8 +222,30 @@
   .workspace-body {
     padding: 24px 16px 48px;
   }
+  .workspace-heading {
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  /* 標題可以縮，動作放得下就留在同一列 */
+  .workspace-heading > div:first-child {
+    flex: 1 1 120px;
+  }
   .workspace-heading h1 {
     font-size: 24px;
+  }
+  .workspace-actions {
+    gap: 4px;
+  }
+  /* 次要動作只留圖示，主要動作才放得進同一列；名稱仍然念得到 */
+  .btn.is-compact {
+    padding-inline: 8px;
+  }
+  .btn.is-compact > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
   .vault-footer {
     width: calc(100% - 32px);

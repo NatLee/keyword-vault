@@ -37,6 +37,7 @@ export function InspectionControls({precise,setPrecise,slop,setSlop,filter,setFi
   filter:string;setFilter:(value:string)=>void;artifact:InspectionArtifact|null;onApply:()=>void;
 }) {
   return <section className="inspection-controls" aria-label="編譯預覽設定">
+    <h2>預覽設定與篩選</h2>
     <div className="inspection-controls-row">
       <label className="inspection-mode"><input type="checkbox" checked={precise} onChange={e=>setPrecise(e.target.checked)}/> 精確片語模式</label>
       <label>預設片語 slop<input className="input" type="number" min="0" max="4294967295" step="1" value={slop} placeholder="伺服器預設" onChange={e=>setSlop(e.target.value)}/></label>
@@ -45,6 +46,6 @@ export function InspectionControls({precise,setPrecise,slop,setSlop,filter,setFi
     <p className="hint">{precise ? "詞彙以引號包住，片語由目標搜尋引擎的分析器處理。" : "原樣模式會傳遞 Lucene 欄位與萬用字元語法。"}</p>
     <label>篩選語法（選填）<textarea className="input" rows={2} value={filter} onChange={e=>setFilter(e.target.value)} placeholder="例如：店家|咖啡館" spellCheck={false}/></label>
     <div className="inspection-controls-row"><p className="hint">兩段語法各自分組，再以 AND 結合。</p><button type="button" className="btn btn-ghost" disabled={!artifact?.filter} onClick={onApply}>套用篩選至草稿</button></div>
-    {artifact && <p className="hint">本次預覽：{artifact.options.precise ? "精確片語" : "原樣"} · 預設 slop {artifact.options.default_slop}</p>}
+    {artifact && <p className="hint">上面的 query_string 用的是：{artifact.options.precise ? "精確片語" : "原樣"} · 預設 slop {artifact.options.default_slop}。</p>}
   </section>;
 }

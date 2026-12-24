@@ -14,9 +14,10 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react";
-import { useEffect, useState, type ReactNode } from "react";
+import { Component, Suspense, useEffect, useState, type ReactNode } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router";
 import { useApp, useUser } from "../context";
+import { Loading } from "./ui";
 import { ROLE_LABEL } from "../lib/format";
 import { applyTheme, storedTheme, type ThemeChoice } from "../lib/theme";
 
@@ -97,6 +98,31 @@ export function ThemeToggle() {
   );
 }
 
+/**
+ * 頁面下載失敗（斷線，或剛升級、舊檔已經不在）時說清楚，並讓人重新載入；
+ * 沒有這一層的話，整個畫面會變成空白。
+ */
+class ChunkBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  render() {
+    if (!this.state.failed) return this.props.children;
+    return (
+      <PageBody>
+        <div role="alert" className="flex flex-col items-start gap-3">
+          <h1 className="text-xl font-semibold">這一頁打不開</h1>
+          <p>可能是網路斷了，或系統剛更新過。重新載入通常就會好。</p>
+          <button type="button" className="btn btn-primary" onClick={() => window.location.reload()}>
+            重新載入
+          </button>
+        </div>
+      </PageBody>
+    );
+  }
+}
+
 export function Layout() {
   const [open, setOpen] = useState(false);
   const location = useLocation();
@@ -150,7 +176,17 @@ export function Layout() {
         </div>
       </header>
       <main id="workspace" className="min-w-0" tabIndex={-1}>
-        <Outlet />
+        <ChunkBoundary key={location.pathname}>
+          <Suspense
+            fallback={
+              <PageBody>
+                <Loading />
+              </PageBody>
+            }
+          >
+            <Outlet />
+          </Suspense>
+        </ChunkBoundary>
       </main>
       <footer className="vault-footer">
         <span>Keyword Vault v{meta?.version ?? "1.0"}・好語法，值得典藏。</span>

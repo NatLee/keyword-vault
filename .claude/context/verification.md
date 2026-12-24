@@ -4,22 +4,22 @@ How this repository is verified: the gates, the last recorded results, the smoke
 
 ## Gates and last results
 
-Last full run: 2026-12-09, on the development machine, after the group-sharing and password-rule changes.
+Last full run: 2026-12-25, on the development machine, after the interface round. `snapshot.py` and the `--all-features` access-kit tests are from the runs noted in the table.
 
-| Command | Result on 2026-12-09 |
+| Command | Result on 2026-12-25 |
 |---|---|
 | `cargo fmt --all --check` | clean |
 | `cargo clippy --workspace --all-targets --locked -- -D warnings` | clean |
-| `cargo test --workspace --locked` | 109 passed, 0 failed |
-| `cargo test -p access-kit --all-features --locked` | 33 passed, 0 failed (includes the `test-support` provider tests) |
-| `python3 -B crates/access-kit/scripts/snapshot.py --check` and `test_snapshot.py` | PASS; 5 tests |
+| `cargo test --workspace --locked` | 117 passed, 0 failed |
+| `cargo test -p access-kit --all-features --locked` | 33 passed, 0 failed on 2026-12-09, not re-run since (includes the `test-support` provider tests) |
+| `python3 -B crates/access-kit/scripts/snapshot.py --check` and `test_snapshot.py` | `--check` PASS; the 5 tests were last run on 2026-12-09 |
 | `python3 scripts/check-compiler.py` | 5 CLI contract cases passed |
 | `cargo run -p es-keyword-query --example build_atlas -- --check` | passed |
-| `cd src/web && pnpm install --frozen-lockfile` | passed |
+| `cd src/web && pnpm install --frozen-lockfile` | passed on 2026-12-09, not re-run (no dependency changed) |
 | `pnpm exec tsc -b` | clean |
-| `pnpm test` (vitest) | 18 files, 66 tests passed |
+| `pnpm test` (vitest) | 24 files, 108 tests passed |
 | `pnpm build` | passed |
-| `python3 docs/audit-styles.py` | PASS (39 files): spacing, weight, glass and glow source scan |
+| `python3 docs/audit-styles.py` | PASS (40 files): spacing, weight, glass and glow source scan, the 13px type floor and 52 contrast pairs of the colour tokens |
 | `bash docs/smoke-test.sh http://127.0.0.1:<port>` | `smoke test ok` on a fresh, empty instance |
 
 CI (`.github/workflows/ci.yml`) runs the Rust gates, the compiler MSRV job (`scripts/check-compiler-msrv.sh` on Rust 1.74), the web tests and build, and a Docker build. GitHub Actions on this account is blocked by a billing limit, so a red run is not evidence of a code failure. Run the table above locally.
@@ -32,7 +32,7 @@ Incremental compilation is off. To check it cheaply: `cargo check -p es-keyword-
 
 ## Screenshots (every image in `docs/images/`)
 
-Last full re-capture: 2026-12-09. Every script in the table ran against the current build, and every image under `docs/images/` was either re-captured or came out byte-identical.
+Last full re-capture: 2026-12-25, after the interface round. Every script in the table except `verify-consolidation-compose.py` ran against the current build; `cover.png` came out byte-identical.
 
 Run only against an isolated instance with a throwaway `KV_DATA_DIR`: the scripts create test records and delete them again. Build first (`cargo build --workspace --locked`, `pnpm build`), then seed demo data with `keyword-vault demo` (set `KV_DEMO_PASSWORD` for a known password).
 
@@ -42,7 +42,7 @@ Run only against an isolated instance with a throwaway `KV_DATA_DIR`: the script
 | `docs/capture-insights.py` | same | `screenshot-inspector-*`; asserts no horizontal overflow at 320, 390, 768, 1024, 1101 and 1440px |
 | `docs/capture-workflow.py` | same | `workflow-01` to `03` and `cover.png` (rendered from `docs/images/src/cover.html`) |
 | `docs/capture-motion.py` | same, plus Playwright's ffmpeg | `feature-motion.webm`, and audits computed spacing and weights |
-| `docs/capture-first-login.py` | built binary; `--binary`, `--port`, `--token-port`, `--output-dir`, `--channel` | `first-login-*`, `consolidation-first-login-*`, `access-login-unconfigured.png`. Starts its own instances; the setup-token one uses `ACCESS_SETUP_TOKEN` and binds `[::ffff:127.0.0.1]`, which the API treats as a non-loopback peer (as behind nginx) while listening on 127.0.0.1 only |
+| `docs/capture-first-login.py` | built binary; `--binary`, `--port`, `--token-port`, `--output-dir`, `--channel` | `first-login-*`, `consolidation-first-login-*`, `access-login-unconfigured.png`. Starts its own instances; the setup-token one uses `ACCESS_SETUP_TOKEN` and sends the `X-Forwarded-For` header nginx would add, so the API does not treat it as a direct local connection |
 | `docs/verify-registration.py` | built binary; `--binary`, `--port`, `--output-dir`, `--channel` | `registration-*` (8) (starts its own instance) |
 | `docs/verify-consolidation.py` | built binary; `--binary`, `--port`, `--output-dir` | `consolidation-workbench-*` (starts its own instance) |
 | `docs/capture-access.py`, `docs/verify-access-ledger.py` | host built with `--features access-kit/test-support`, the `mock_provider` example and `ACCESS_TEST_MOCK_PROVIDER_URL` on the host; script env `ACCESS_CAPTURE_URL`, `ACCESS_CAPTURE_PASSWORD_FILE`, `ACCESS_CAPTURE_PROBE`, `ACCESS_CAPTURE_CALLBACK_PORT`, `ACCESS_LEDGER_URL`, `ACCESS_LEDGER_PASSWORD_FILE` | `access-01` to `03`; steps in `docs/access-verification.md` |
@@ -50,8 +50,9 @@ Run only against an isolated instance with a throwaway `KV_DATA_DIR`: the script
 
 Quirks:
 
-- **Browser.** `capture-ui.py` launches Playwright's bundled Chromium. If that build is not installed, set `PLAYWRIGHT_CHROMIUM_PATH` to an installed Chromium or Chrome for Testing binary. The other scripts take `PLAYWRIGHT_CHANNEL=chrome` to use the installed Google Chrome, which also avoids a missing headless-shell build.
+- **Browser.** `capture-ui.py` launches Playwright's bundled Chromium. If that build is not installed, set `PLAYWRIGHT_CHROMIUM_PATH` to an installed Chromium, Chrome for Testing or Google Chrome binary. The other scripts take `PLAYWRIGHT_CHANNEL=chrome` to use the installed Google Chrome, which also avoids a missing headless-shell build.
 - **Video.** `capture-motion.py` records with Playwright's own ffmpeg, which is not installed on the development machine; without it no video is written, though the style audit still runs. Workaround used on 2026-12-09: create a scratch directory and set `PLAYWRIGHT_BROWSERS_PATH` to it. In it, symlink `chromium-1217` to the existing `~/Library/Caches/ms-playwright/chromium-1217`, and create `ffmpeg-1013/ffmpeg-mac` as a symlink to a local ffmpeg (Playwright's error names the revision it wants). Never modify the real cache or download browsers. Afterwards, extract a few frames with ffmpeg and look at them.
+- **Confirmation dialogs.** Revoking in `capture-access.py` clicks 確定撤銷 in the dialog. `verify-access-ledger.py` picks the owner from the 使用者 list, which it mocks (`/api/users`); its former unapplied-draft case is gone because the choice applies at once.
 - **Theme switches.** Take screenshots with `animations='disabled'` (or wait for transitions) after clicking 淺色/深色. Until 2026-12-09, `capture-insights.py` did not, and its dark and phone images caught the structure nodes half-way through the colour change.
 - **Ports.** Some scripts default to fixed ports (18686, 18670) that may already be taken. Pass `--port` or the URL variables.
 - **After a label change**, re-run the scripts that click it. `capture-workflow.py` was broken by a renamed button until 2026-12-07.
@@ -63,5 +64,5 @@ Quirks:
 - Docker image build, `docker compose up` and `verify-consolidation-compose.py`: not re-run in the 2026-12 rounds.
 - The Rust 1.74 MSRV job: CI only, not run locally.
 - Real Google and GitHub OAuth: only the loopback mock provider has been exercised.
-- `consolidation-first-login-*`: reproduced natively (setup token plus an IPv4-mapped loopback bind), not through nginx.
+- `consolidation-first-login-*`: reproduced natively (setup token plus the forwarding header nginx adds), not through nginx.
 - Front-end lint: there is none.

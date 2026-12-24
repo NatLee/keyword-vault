@@ -1,8 +1,9 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router";
+import { Link, MemoryRouter, Route, Routes } from "react-router";
 import { expect, test, vi } from "vitest";
 import { ToastProvider } from "../components/ui";
+import { AppProvider } from "../context";
 import { fakeApi } from "../test/fakeApi";
 import { Inspector } from "./Inspector";
 
@@ -145,4 +146,39 @@ test("過期預覽無法覆蓋新的結果，匯出只包含目前的完整 arti
   const jsonText=await new Promise<string>((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=reject;reader.readAsText(exported!);});
   expect(JSON.parse(jsonText)).toEqual(make("new","CURRENT_QUERY").inspection);
   expect(screen.queryByText("STALE_QUERY")).not.toBeInTheDocument();
+});
+
+test("沒存的草稿離開再回來還在；重設之後回到原本的語法", async () => {
+  fakeApi({
+    "GET /meta": () => ({ version: "1.0.0", default_slop: 20 }),
+    "GET /auth/state": () => ({ setup_required: false, user: { id: 1, username: "demo", display_name: "林小安", role: "member" } }),
+    "GET /keywords": () => ({ items: [], total: 0 }),
+    "GET /keywords/7": () => ({ id: 7, theme: "很".repeat(100), expression: "tea", tags: [], is_combination: false }),
+    "POST /tools/inspect": () => ({ valid: false, error: { source: "expression", message: "x", position: 0 } }),
+  });
+  render(
+    <MemoryRouter initialEntries={["/inspect?keyword=7"]}>
+      <AppProvider>
+        <ToastProvider>
+          <Link to="/other">離開</Link>
+          <Link to="/inspect?keyword=7">回來</Link>
+          <Routes>
+            <Route path="/inspect" element={<Inspector />} />
+            <Route path="/other" element={<p>別頁</p>} />
+          </Routes>
+        </ToastProvider>
+      </AppProvider>
+    </MemoryRouter>,
+  );
+  await waitFor(() => expect(screen.getByLabelText("草稿語法")).toHaveValue("tea"));
+  // 預設名稱不超過主題的 100 個字元
+  expect(Array.from(screen.getByLabelText<HTMLInputElement>("新語法名稱").value).length).toBeLessThanOrEqual(100);
+  await userEvent.type(screen.getByLabelText("草稿語法"), "|coffee");
+  await userEvent.click(screen.getByRole("link", { name: "離開" }));
+  expect(screen.getByText("別頁")).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("link", { name: "回來" }));
+  await waitFor(() => expect(screen.getByLabelText("草稿語法")).toHaveValue("tea|coffee"));
+  expect(screen.getByText(/已放回上次沒存的草稿/)).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "重設草稿" }));
+  expect(screen.getByLabelText("草稿語法")).toHaveValue("tea");
 });

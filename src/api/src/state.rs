@@ -1,15 +1,17 @@
 use std::sync::{Arc, OnceLock};
 
+use access_kit::LoginGuard;
 use sqlx::SqlitePool;
 
-use crate::{auth::LoginLimiter, config::Config};
+use crate::config::Config;
 
 pub type AppState = Arc<Inner>;
 
 pub struct Inner {
     pub db: SqlitePool,
     pub config: Config,
-    pub limiter: LoginLimiter,
+    /// 所有要核對密碼的地方共用這一個
+    pub login_guard: LoginGuard,
     pub access: OnceLock<access_kit::AccessKit>,
     pub analyzer: Arc<crate::analysis::Analyzer>,
     pub analysis_slots: Arc<tokio::sync::Semaphore>,
@@ -20,7 +22,7 @@ impl Inner {
         Self {
             db,
             config,
-            limiter: LoginLimiter::default(),
+            login_guard: LoginGuard::default(),
             access: OnceLock::new(),
             analyzer,
             analysis_slots: Arc::new(tokio::sync::Semaphore::new(2)),

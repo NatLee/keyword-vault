@@ -24,9 +24,12 @@ async fn main() -> Result<()> {
             EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info,sqlx=warn")),
         )
         .with(
-            tracing_subscriber::fmt::layer().with_filter(tracing_subscriber::filter::filter_fn(
-                |metadata| !metadata.target().starts_with("rmcp"),
-            )),
+            tracing_subscriber::fmt::layer()
+                // 輸出不是終端機（例如 docker logs）就不要寫色碼
+                .with_ansi(std::io::IsTerminal::is_terminal(&std::io::stdout()))
+                .with_filter(tracing_subscriber::filter::filter_fn(|metadata| {
+                    !metadata.target().starts_with("rmcp")
+                })),
         )
         .init();
 

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { LogIn } from "lucide-react";
+import { ErrorBanner } from "./ui";
 import {
   accessRequest,
   authorizeNext,
@@ -23,33 +24,36 @@ export function Providers() {
       active = false;
     };
   }, []);
+  const failure = providerError();
+  const enabled = providers.filter((p) => p.enabled);
+  // 沒有設定任何供應商的安裝不需要看到用不了的按鈕
+  if (enabled.length === 0 && !failure && !error) return null;
   return (
     <div className="provider-login">
-      {providerError() && <p role="status">{providerError()}</p>}
-      <p>已綁定帳號的第三方登入</p>
-      {providers.map((p) => (
-        <div key={p.provider}>
-          <button
-            type="button"
-            className="btn btn-secondary"
-            disabled={!p.enabled}
-            title={p.disabled_reason ?? undefined}
-            onClick={() => {
-              const next = authorizeNext();
-              window.location.assign(
-                p.login_start_url +
-                  (next ? `?next=${encodeURIComponent(next)}` : ""),
-              );
-            }}
-          >
-            <LogIn className="size-4" />
-            {p.name} 登入
-          </button>
-          {!p.enabled && <small>{p.name} 尚未設定；請管理員配置供應商。</small>}
-        </div>
-      ))}
+      {failure && <ErrorBanner message={failure} />}
+      {enabled.length > 0 && (
+        <>
+          <p>已綁定帳號的第三方登入</p>
+          <div className="provider-buttons">
+            {enabled.map((p) => (
+              <button
+                key={p.provider}
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => {
+                  const next = authorizeNext();
+                  window.location.assign(p.login_start_url + (next ? `?next=${encodeURIComponent(next)}` : ""));
+                }}
+              >
+                <LogIn className="size-4" />
+                {p.name} 登入
+              </button>
+            ))}
+          </div>
+          <small>還沒綁定的話，先用帳號密碼登入，再到「連線與存取」綁定。</small>
+        </>
+      )}
       {error && <p role="status">{error}</p>}
-      <small>未綁定時，先用既有登入方式進入，再到「連線與存取」綁定。</small>
     </div>
   );
 }

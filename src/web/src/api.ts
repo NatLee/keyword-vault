@@ -17,6 +17,7 @@ import type {
   KeywordInput,
   KeywordPage,
   ListFilter,
+  LogicPreview,
   Meta,
   Role,
   Stats,
@@ -39,8 +40,54 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
-  const init: RequestInit = { method, headers: {} };
+/** 連線與註冊模組的錯誤是英文加上固定的 `code`；照 `code` 換成中文。 */
+const CODE_TEXT: Record<string, string> = {
+  access_denied: "沒有權限，或這個請求不是從本站送出的。",
+  access_unavailable: "連線與存取服務暫時無法使用，請稍後再試。",
+  account_limit: "帳號數量已達上限，請聯絡管理員。",
+  account_pending: "帳號正等待管理員審核，核准後才能使用。",
+  account_rejected: "帳號申請未獲核准，請聯絡管理員。",
+  account_unavailable: "這個帳號目前無法使用，請聯絡管理員。",
+  already_signed_in: "你已經登入了，請先登出再註冊其他帳號。",
+  client_limit: "等待中的應用程式太多，請先使用管理員註冊的應用。",
+  credential_limit: "有效的 API 金鑰已達上限，請先撤銷不用的金鑰。",
+  flow_limit: "等待中的請求太多，請稍後再試。",
+  identity_conflict: "這個外部帳號已綁定其他帳號。",
+  invalid_client_metadata: "應用名稱或回呼網址不符合規定；網址只能是 HTTPS 或本機（loopback）位址。",
+  invalid_credential: "金鑰名稱、有效天數或通道不符合規定。",
+  invalid_display_name: "顯示名稱要 1 到 100 個字元。",
+  invalid_password: "密碼需為 8 到 200 個字元",
+  invalid_request: "這個請求無效或已經過期，請重新開始。",
+  invalid_review: "拒絕時要填原因，最多 500 個字元。",
+  invalid_scope: "至少要選一個權限。",
+  invalid_token: "登入已過期，請重新登入。",
+  invalid_username: "帳號要 3 到 64 個字元，只能用英文字母、數字和 . _ -",
+  last_login_method: "這是最後一個登入方式。先設定密碼或綁定另一個帳號，才能解除。",
+  not_found: "找不到這筆資料，可能已經被移除。",
+  provider_disabled: "這個登入供應商還沒設定，請聯絡管理員。",
+  registration_already_reviewed: "這筆申請已由其他管理員處理。",
+  registration_closed: "目前未開放註冊，請聯絡管理員。",
+  setup_required: "請先建立第一位管理員。",
+  username_taken: "這個帳號已經有人使用。",
+};
+
+function messageOf(status: number, data: unknown): string {
+  if (typeof data === "object" && data !== null) {
+    const { error, code } = data as { error?: unknown; code?: unknown };
+    if (typeof code === "string" && Object.hasOwn(CODE_TEXT, code)) return CODE_TEXT[code];
+    if (typeof error === "string") return error;
+  }
+  if (status === 413) return "送出的內容太大了。";
+  if (status >= 502 && status <= 504) return `伺服器暫時沒有回應（${status}），請稍後再試。`;
+  return `伺服器回應 ${status}，請稍後再試。`;
+}
+
+/** 這兩個端點的 401 是「帳號或密碼不對」，不是登入過期。 */
+const SIGN_IN_PATHS = ["/auth/login", "/auth/setup"];
+
+/** 所有 `/api` 請求都走這裡，登入過期、閘道錯誤和斷線的處理才會一致。 */
+export async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const init: RequestInit = { method, headers: {}, credentials: "same-origin", cache: "no-store" };
   if (body instanceof Blob) {
     init.body = body;
     (init.headers as Record<string, string>)["content-type"] = "text/csv";
@@ -48,25 +95,27 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
     init.body = JSON.stringify(body);
     (init.headers as Record<string, string>)["content-type"] = "application/json";
   }
-  const res = await fetch(`/api${path}`, init);
-  if (res.status === 204) return undefined as T;
-  const text = await res.text();
-  let data: unknown = undefined;
+  let res: Response;
+  let text: string;
+  try {
+    res = await fetch(`/api${path}`, init);
+    text = await res.text();
+  } catch {
+    throw new ApiError(0, "連不上伺服器，請檢查網路後再試一次。", undefined);
+  }
+  let data: unknown;
+  let readable = true;
   try {
     data = text ? JSON.parse(text) : undefined;
   } catch {
-    data = text;
+    readable = false;
   }
-  if (res.status === 401 && !path.startsWith("/auth/")) {
+  if (res.status === 401 && !SIGN_IN_PATHS.includes(path)) {
     window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
   }
-  if (!res.ok) {
-    const message =
-      typeof data === "object" && data !== null && "error" in data
-        ? String((data as { error: unknown }).error)
-        : `伺服器回應 ${res.status}`;
-    throw new ApiError(res.status, message, data);
-  }
+  if (!res.ok) throw new ApiError(res.status, messageOf(res.status, data), data);
+  // 例如代理伺服器插進來的登入頁：狀態是 200，內容卻是 HTML
+  if (!readable) throw new ApiError(res.status, "伺服器的回應看不懂，請重新整理後再試。", undefined);
   return data as T;
 }
 
@@ -135,5 +184,8 @@ export const api = {
   check: (expression: string, precise = true) => post<CheckResult>("/tools/check", { expression, precise }),
   inspect: (input: InspectInput) => post<InspectionResult>("/tools/inspect", input),
   analyze: (input: AnalysisInput) => post<AnalysisResult>("/tools/analyze", input),
+  /** 存檔前預覽組合方式；編號的意思、循環引用和展開都由後端判斷 */
+  previewLogic: (logic: string, keywordId?: number) =>
+    post<LogicPreview>("/tools/logic", { logic, keyword_id: keywordId }),
   diff: (a: string, b: string) => post<DiffResult>("/tools/diff", { a, b }),
 };

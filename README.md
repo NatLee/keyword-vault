@@ -20,24 +20,26 @@ One Docker Compose file starts an nginx front end and an internal Rust API. Data
 
 The interface is in Traditional Chinese. This README keeps UI labels as they appear on screen and adds an English gloss the first time each one comes up. Most of the linked documents under `docs/` are written in Chinese.
 
+**[Quick start ↓](#quick-start)** · [Feature tour ↓](#feature-tour) · [Syntax ↓](#syntax) · [API and MCP ↓](#account-linking-api-and-mcp)
+
 ## Feature tour
 
 The navigation bar has seven workspaces: 工作台 (Workbench), 語法庫 (Library), 語法解剖 (Anatomy), 語法比對 (Compare), 語法說明 (Syntax guide), 設定 (Settings) and 連線與存取 (Connections & access). Every screen below shows the built-in, fictional demo data. Where a dark version of an image exists, GitHub's dark theme switches to it automatically.
 
 ### Workbench (語法工作台)
 
-The first page after sign-in. The four drawers on the right are 全部館藏 (the whole collection), 我的手稿 (my keywords), 組合索引 (combinations) and 書籤收藏 (bookmarks); the counts only include keywords you are allowed to read. Below them are the topic volumes, recent revisions and a randomly drawn index card.
+The first page after sign-in. Search the library from the box at the top, or pick up one of the recent revisions. The four drawers beside them are 全部館藏 (the whole collection), 我的手稿 (my keywords), 組合索引 (combinations) and 書籤收藏 (bookmarks); the counts only include keywords you are allowed to read. Below are the topic volumes and a randomly drawn index card.
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/screenshot-overview-dark.png">
-    <img src="docs/images/screenshot-overview-light.png" alt="Workbench: collection drawers, topic volumes, recent revisions and a random card" width="100%">
+    <img src="docs/images/screenshot-overview-light.png" alt="Workbench: search, recent revisions, collection drawers, topic volumes and a random card" width="100%">
   </picture>
 </p>
 
 ### Library (語法庫)
 
-One keyword, one index card. Search by topic or by any text inside the expression, then narrow down by scope (全部 all / 我的 mine / 別人分享的 shared with me / 收藏 bookmarked) and by topic volume, or switch to a compact list. Each card can be bookmarked on the spot, or sent to Anatomy with 拆解與試寫 (Take apart & try).
+One keyword, one index card. Search by topic or by any text inside the expression, then narrow down by scope (全部 all / 我的 mine / 別人分享的 shared with me / 收藏 bookmarked) and by topic volume (each tag is one volume), or switch to a compact list. 清除全部篩選 (Clear all filters) brings the whole collection back. Each card can be bookmarked on the spot, or sent to Anatomy with 拆解與試寫 (Take apart & try).
 
 <p align="center">
   <picture>
@@ -54,7 +56,7 @@ One keyword, one index card. Search by topic or by any text inside the expressio
 
 ### New keyword (新增關鍵字)
 
-You know whether the expression is valid before you finish typing it, and the `query_string` that will actually be sent is shown underneath. Sharing is 私人 (private), 群組 (group) or 公開 (public). Switch to 組合關鍵字 (combined keyword) to join existing keywords by number instead.
+You know whether the expression is valid before you finish typing it, and the `query_string` that will actually be sent is shown underneath. Sharing is 私人 (private), 群組 (group) or 公開 (public). Switch to 組合關鍵字 (combined keyword) to join existing keywords by number instead; the server previews the expanded result with the same rules it uses to save. Closing the dialog with unsaved input asks first.
 
 <p align="center">
   <img src="docs/images/screenshot-editor-light.png" alt="New keyword dialog: expression, live check result, sharing scope and tags" width="100%">
@@ -62,7 +64,9 @@ You know whether the expression is valid before you finish typing it, and the `q
 
 ### Keyword detail and combined keywords
 
-`(#1|#2)!#3`: several ways of saying "bubble tea shop", minus sponsored posts and giveaways. The detail page lists how the keyword is combined, the expanded expression, the structure diagram and the `query_string`. When a referenced keyword changes, this page changes with it.
+`(#1|#2)!#3`: several ways of saying "bubble tea shop", minus sponsored posts and giveaways. The detail page starts with the expanded expression and the `query_string`, each with a copy button, followed by how the keyword is combined and its structure diagram. When a referenced keyword changes, this page changes with it. If the owner can no longer see one of the referenced keywords, the page is marked 停止更新 (no longer updated) and explains why; the theme, tags and sharing can still be edited.
+
+Deleting a keyword also deletes every combination built on it, directly or indirectly. The confirmation lists all of them first, and says so up front when someone else's combination makes the deletion impossible.
 
 <p align="center">
   <picture>
@@ -79,9 +83,9 @@ Every edit to an expression is recorded; open an entry to see which terms were a
 
 ### Anatomy (語法解剖)
 
-Open it from the navigation bar, or press 拆解與試寫 on any keyword. Pick a keyword you can read as the starting point on the left and edit the draft in the middle. The structure diagram below lists every group, term and exclusion as a node; select a node and the panel on the right explains which group it belongs to and which operator precedes it.
+Open it from the navigation bar, or press 拆解與試寫 on any keyword. Pick a keyword you can read as the starting point on the left and edit the draft; the compiled `query_string` appears right under it, and the box below saves the draft as your own private keyword. The structure diagram then lists every group, term and exclusion as a node; select a node and the panel on the right explains which group it belongs to and which operator precedes it.
 
-The diagram and the compiled output both come from the Rust API. The front end has no parser of its own and never guesses AND/OR precedence. While a new result is pending, or when the expression is invalid, the previous diagram is cleared. The same page offers precise/raw mode, a default phrase slop, an optional filter expression, a Chinese word-segmentation preview and JSON export. A draft can be saved as a new private keyword without touching the original.
+The diagram and the compiled output both come from the Rust API. The front end has no parser of its own and never guesses AND/OR precedence. While a new result is pending, or when the expression is invalid, the previous diagram is cleared. The same page offers precise/raw mode, a default phrase slop, an optional filter expression, a Chinese word-segmentation preview and JSON export. Saving never touches the original, and an unsaved draft is still there when you come back from another page.
 
 - Select a node to see its group, direct exclusions, exclusions inside the group and phrase slop. The selection is mirrored in the path on the left and the explanation on the right with a 150–180 ms transition; with reduced motion enabled, the result appears immediately.
 - The detail page shows the same diagram, and the editor can expand a structure preview before you save.
@@ -90,7 +94,7 @@ The diagram and the compiled output both come from the Rust API. The front end h
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/screenshot-inspector-dark.png">
-    <img src="docs/images/screenshot-inspector-light.png" alt="Anatomy: starting point, draft, preview options, compiled output and structure diagram" width="100%">
+    <img src="docs/images/screenshot-inspector-light.png" alt="Anatomy: starting point, draft with its compiled output, save box, structure diagram and preview options" width="100%">
   </picture>
 </p>
 
@@ -120,10 +124,10 @@ A practice area at the top, and every example in the table can be tried with one
 
 ### Settings (設定)
 
-Change your own display name and password. Administrators also manage groups, accounts, and how members register and get approved.
+Administrators manage groups, accounts, and how members register and get approved. Everyone can change their own display name and password.
 
 <p align="center">
-  <img src="docs/images/screenshot-settings-light.png" alt="Settings: profile, password, groups and account management" width="100%">
+  <img src="docs/images/screenshot-settings-light.png" alt="Settings: groups, accounts, registration, profile and password" width="100%">
 </p>
 
 ### Groups and sharing scopes (群組與分享範圍)
@@ -136,7 +140,7 @@ Every keyword has one of three sharing scopes:
 
 Administrators create, rename and delete groups and choose their members under 設定 → 群組 (Settings → Groups). Members see there which groups they belong to.
 
-Choosing 群組 in the editor lists your groups and how many people will see the keyword. If you are not in any group yet, it warns you: until an administrator adds you to one, only you can see the keyword. The keyword page shows the same under 誰看得到 (Who can see this), and the library can be filtered by sharing scope. Administrators get no exception: they cannot read other people's private keywords either.
+Choosing 群組 in the editor lists your groups and how many people will see the keyword. If you are not in any group yet, it warns you: until an administrator adds you to one, only you can see the keyword. The keyword page shows the same under 誰看得到 (Who can see this), including when combinations still carry the text of a keyword you made private, and the library can be filtered by sharing scope. Administrators get no exception: they cannot read other people's private keywords either.
 
 <p align="center">
   <img src="docs/images/screenshot-groups-light.png" alt="Settings → Groups: each group with its members, and edit and delete buttons for administrators" width="100%">
@@ -144,7 +148,7 @@ Choosing 群組 in the editor lists your groups and how many people will see the
 
 ### Connections & access (連線與存取)
 
-Link GitHub or Google, create personal API keys, manage access granted to external applications, and review real API/MCP usage. Details are in [Account linking, API and MCP](#account-linking-api-and-mcp) below.
+Create personal API keys, review real API/MCP usage, manage access granted to external applications, and link GitHub or Google. Revoking or unlinking asks for confirmation first. Details are in [Account linking, API and MCP](#account-linking-api-and-mcp) below.
 
 <p align="center">
   <img src="docs/images/access-01.png" alt="Connections and access: personal key list; once the secret is dismissed only metadata remains" width="100%">
@@ -170,13 +174,13 @@ The list narrows to the three readable keywords in that topic. Find #1 「珍珠
 
 **2. Try a rewrite on the drafting desk.** The loaded original is `珍珠奶茶|波霸奶茶|黑糖珍珠|(珍珠 鮮奶 ~)`.
 Change the draft to `(珍珠奶茶|波霸奶茶)&評價!(業配|廣告)`, then select the 「廣告」 (ads) node.
-The right-hand panel shows that it sits inside an exclusion group, and the `query_string` produced by the Rust API updates above.
+The right-hand panel shows that it sits inside an exclusion group, and the `query_string` produced by the Rust API is shown under the draft.
 The capture is scrolled to the drafting area; 從 #1 載入 (loaded from #1) is still visible at the top right of the draft.
 
 ![Step 2: draft loaded from #1 and rewritten, with the 廣告 exclusion node selected](docs/images/workflow-02.png)
 
 **3. Keep the new version.** Enter the name 「珍珠奶茶 · 去除廣告的口碑草稿」 and press 另存來源語法 (Save source expression as new).
-私人語法已儲存 (private keyword saved) appears at the bottom of the page with an 開啟新語法 (open the new keyword) link. The new keyword keeps the topic tags and is private;
+私人語法已儲存 (private keyword saved) appears under the name with an 開啟新語法 (open the new keyword) link. The new keyword keeps the topic tags and is private;
 the original #1 is unchanged. The capture is scrolled to the result. The capture script checks the copy through the API and then deletes this temporary record.
 
 ![Step 3: the same draft saved as a private keyword, with the success message and link](docs/images/workflow-03.png)
@@ -187,7 +191,7 @@ the original #1 is unchanged. The capture is scrolled to the result. The capture
 
 - **Live syntax checking**: checked as you type, with the character position of any error. A valid expression shows its `query_string`, ready to copy.
 - **Sharing scopes**: private, group or public. Administrators manage the groups, and the editor and keyword page show who can see each keyword. You can read, bookmark and comment on other people's keywords, but only the owner can edit them.
-- **Combined keywords**: join existing keywords with something like `(#3|#5)!#8`. Each keyword is wrapped in its own parentheses when expanded, so the meaning does not drift, and a combination follows any change to the keywords it references.
+- **Combined keywords**: join existing keywords with something like `(#3|#5)!#8`. Each keyword is wrapped in its own parentheses when expanded, so the meaning does not drift, and a combination follows any change to the keywords it references. If a keyword is no longer shared with the owner of a combination, that combination keeps the text it had.
 - **Anatomy**: break an expression into a structure diagram, experiment on a draft, then save it as a private keyword. Includes a Chinese word-segmentation preview and JSON export.
 - **Revision history**: every edit is recorded, and each entry shows exactly which terms changed.
 - **Compare**: paste two long expressions and see where they differ.
@@ -204,7 +208,7 @@ export ACCESS_SETUP_TOKEN=$(openssl rand -hex 32)
 docker compose up -d --build
 ```
 
-Only nginx publishes port `8686`. It serves the front-end assets and forwards API, OAuth and MCP requests to the internal `keyword-vault` service. Data stays in the same SQLite volume as before.
+Only nginx publishes port `8686`. It serves the front-end assets and forwards API, OAuth and MCP requests to the internal `keyword-vault` service. Data is kept in a SQLite volume.
 
 ```mermaid
 flowchart LR
@@ -237,9 +241,9 @@ docker compose exec keyword-vault keyword-vault reset-password <username>
 
 ## First sign-in and creating the administrator
 
-For a remote deployment, set a 32–512 character `ACCESS_SETUP_TOKEN` and enter the same token in the form. A connection from a real loopback socket does not need the token; source headers forwarded by a proxy are not trusted for this decision. You can also run `keyword-vault bootstrap <username>` and supply the password on stdin to create the first administrator offline. Neither the token nor the password is ever printed.
+For a remote deployment, set a 32–512 character `ACCESS_SETUP_TOKEN` and enter the same token in the form. A direct connection from the same machine does not need the token; a request that passed through a reverse proxy does, even when the proxy runs on that machine. You can also run `keyword-vault bootstrap <username>` and supply the password on stdin to create the first administrator offline. Neither the token nor the password is ever printed.
 
-On a blank installation, the home page, the sign-in page and every page that requires sign-in redirect to `/first-login`. Enter a username of 3–32 letters, digits or `. _ -`, an optional display name, and a password of 8–200 characters with its confirmation, then press 建立管理員 (Create administrator) to enter the workspace as the new administrator. If the two passwords differ, no request is sent.
+On a blank installation, the home page, the sign-in page and every page that requires sign-in redirect to `/first-login`. Enter a username of 3–64 letters, digits or `. _ -`, an optional display name of up to 100 characters, and a password of 8–200 characters with its confirmation, then press 建立管理員 (Create administrator) to enter the workspace as the new administrator. If the two passwords differ, no request is sent.
 
 This page exists only to create the first administrator. An installation that already has an account shows `/login` instead; other members are added by an administrator or apply on their own, depending on the registration setting. If another administrator finishes setup first, a stale page turns into the sign-in page. A legitimate same-site OAuth authorization flow resumes once the account has been created.
 
@@ -253,7 +257,7 @@ In Docker, keep `KV_PUBLIC_URL` and `ACCESS_PUBLIC_URL` on the same origin. The 
 
 Password registration includes a confirmation field. The username is 3–64 letters, digits or `. _ -`, the password is 8–200 characters (the same rule as every other account), and the display name is optional, up to 100 characters. Once Google or GitHub is configured, the registration page shows only the providers that are available. Registering through a provider creates an ordinary member and never merges with an existing account by e-mail address; the existing provider sign-in still only signs in accounts that are already linked.
 
-Pending and rejected accounts cannot enter the workspace or use the API or MCP. Administrators review applications by status tab, approve them, or reject them with a reason. The log underneath keeps the time and actor for each application, review and change to the registration setting. Disabling or enabling an existing account does not replace registration approval.
+Pending and rejected accounts cannot enter the workspace or use the API or MCP. Administrators filter applications by status, approve them, or reject them with a reason. The log underneath keeps the time and actor for each application, review and change to the registration setting. Disabling or enabling an existing account does not replace registration approval.
 
 The [registration and approval verification log](docs/registration-verification.md) covers the test scope and real-browser screenshots.
 
@@ -318,6 +322,7 @@ Configuration is done with environment variables. Remote first-time setup needs 
 | `KV_PUBLIC_URL` | | Externally visible URL, for example `https://keywords.example.com`. With https the session cookie gets `Secure`; it is also used to decide whether a write request is same-origin |
 | `KV_COOKIE_SECURE` | follows `KV_PUBLIC_URL` | `true` / `false`; forces whether the cookie gets `Secure` |
 | `ACCESS_SETUP_TOKEN` | unset | Setup token of 32–512 characters; required to create the first administrator remotely, and can be removed afterwards |
+| `ACCESS_TRUSTED_PROXIES` | `0`; Docker Compose `1` | How many trusted reverse proxies stand in front of the server; sign-in and rate limits use the client address those proxies report. Set `2` when another HTTPS proxy sits in front of the bundled nginx, otherwise all visitors share one limit |
 | `KV_SEGMENTATION_DICT` | unset | Extra UTF-8 Chinese dictionary loaded at startup; format and limits are in the segmentation docs |
 | `KV_DEFAULT_SLOP` | `20` | Distance used when `~` is not followed by a number |
 | `KV_BIND` | `0.0.0.0:8686` | Address the server listens on |
@@ -339,7 +344,7 @@ GitHub uses `ACCESS_GITHUB_CLIENT_ID` / `ACCESS_GITHUB_CLIENT_SECRET` and Google
 - `{origin}/oauth/callback/github`
 - `{origin}/oauth/callback/google`
 
-Provider sign-in only signs in accounts that are already linked: sign in with an existing account first, then link the provider under 連線與存取. It never creates an account and never merges by e-mail address. When a provider is not configured, its button is disabled with an explanation. The last remaining sign-in method cannot be unlinked.
+Provider sign-in only signs in accounts that are already linked: sign in with an existing account first, then link the provider under 連線與存取. It never creates an account and never merges by e-mail address. The sign-in page lists only configured providers; under 連線與存取 an unconfigured provider is shown disabled with an explanation. The last remaining sign-in method cannot be unlinked.
 
 A personal key is created with a scope (`keywords:read` / `expressions:read`), an audience (`{origin}/api/v1` and/or `{origin}/mcp`) and an expiry. The secret is shown once; closing the panel removes it from the page, and it is never written to browser storage. Keys and OAuth grants are revoked on the same page. Only a cookie session can manage connections, applications and grants.
 
@@ -352,7 +357,7 @@ Usage shows actual daily counts (UTC) over 7, 30 or 90 days, with outcome, chann
 </p>
 
 <p align="center">
-  <img src="docs/images/access-03.png" alt="Application consent screen: application name, requested permissions, target resource and requested duration" width="640">
+  <img src="docs/images/access-03.png" alt="Application consent screen: application name, the site it returns to, requested permissions, target resource and request deadline" width="640">
 </p>
 
 These screens were captured locally with synthetic data and a test-only loopback provider (including Google OIDC signature verification). They do not mean anything has been registered with a real provider. Tests, screenshot sources and the items still to check at deployment are in the [access verification log](docs/access-verification.md).
@@ -376,11 +381,11 @@ cargo test --workspace --locked
 python3 scripts/check-compiler.py
 cargo run -p es-keyword-query --example build_atlas -- --check
 cd src/web && pnpm test && pnpm build
-python3 docs/audit-styles.py                      # style rules for spacing, font weight and shadows
+python3 docs/audit-styles.py                      # spacing, font weight, shadows, type size and contrast
 bash docs/smoke-test.sh http://127.0.0.1:8686   # one full pass against an empty instance
 ```
 
-Styles live in `src/web/src/index.css` (tokens for colour, type size and radius, plus shared components) and `src/web/src/styles/` (one file each for the shell, the cabinet, Anatomy and sign-in). Spacing is always a multiple of 4px, font weights are 400 or 600 only, and body text is never smaller than 13px.
+Styles live in `src/web/src/index.css` (tokens for colour, type size and radius, plus shared components) and `src/web/src/styles/` (one file each for the shell, the cabinet, Anatomy, dialogs and sign-in); the access and registration pages have their own `access.css` and `registration/registration.css`. Spacing is always a multiple of 4px, font weights are 400 or 600 only, text is never smaller than 13px, and the colour tokens meet WCAG AA in both themes.
 
 The API reference is in [docs/api.md](docs/api.md).
 

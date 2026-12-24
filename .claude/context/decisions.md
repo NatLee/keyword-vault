@@ -2,6 +2,16 @@ Decisions and the reasons for them, newest first. Read before revisiting a desig
 
 # Decisions
 
+## 2026-12-25: interface around the task
+
+The owner asked for the review findings to be implemented and the screens improved (「然後把畫面也優化」).
+
+- **Task first.** The brand half of the workbench hero is gone; its line became the subtitle, and the cabinet drawers stay as navigation. The keyword page leads with what people copy, 語法解剖 with draft, result and saving. *Inferred:* the identity lives in the drawers, volumes, cards, palette and serif titles, not in slogans above the fold.
+- **One meaning for `#`.** `#35` is always a keyword number, the form you type in 組合方式. Tags dropped their `#`; each tag is one 主題分冊.
+- **The server owns reference semantics.** The client-side `logicIds` / `expandLogic` were removed in favour of `POST /api/tools/logic`.
+- **Stored combination text is kept** when access is withdrawn (see the 2026-12 security entry in the changelog); the interface explains it instead of hiding it.
+- **Unconfigured providers are not shown on the sign-in page.** Members cannot act on them; 連線與存取 still explains them.
+
 ## 2026-12-09: group sharing as a feature, and one password rule
 
 - **Legacy 是 means 群組.** The old tool's 「是」 showed a keyword to group mates, not to everyone. Asked about the earlier public mapping, the owner answered 「可以設計群組功能嗎？這樣就沒問題了」, so group sharing was made understandable instead of widening the mapping:
@@ -18,7 +28,7 @@ Decisions and the reasons for them, newest first. Read before revisiting a desig
 The owner saw README screenshots on GitHub that did not match the new version.
 
 - **Cover redrawn, not kept.** The old cover depicted the pre-refresh look: English monospace captions and a dark cabinet. The new `docs/images/src/cover.html` uses the current light tokens, the 工作台 drawer panel and a 語法庫 index card with Chinese labels. It keeps the English tagline "Good queries. Worth keeping." because both READMEs use it as the image's alt text.
-- **No patched states.** The setup-token first-login images now come from a real server state (a throwaway token plus a `[::ffff:127.0.0.1]` bind), and the motion clip is a real Playwright recording (scratch ffmpeg shim). Browser-side response patches and frame re-encodes are no longer used.
+- **No patched states.** The setup-token first-login images now come from a real server state (a throwaway token plus, since 2026-12-25, the forwarding header nginx adds), and the motion clip is a real Playwright recording (scratch ffmpeg shim). Browser-side response patches and frame re-encodes are no longer used.
 - **Vendored compiler docs mirror upstream.** `crates/es-keyword-query/docs/` is kept byte-identical to the archived es-keyword-query repository's docs; it is synced from there, not re-captured here.
 
 ## 2026-12-08: tooling and documentation

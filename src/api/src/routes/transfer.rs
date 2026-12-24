@@ -3,7 +3,8 @@
 use std::collections::BTreeMap;
 
 use axum::{
-    extract::{Query, State},
+    body::Bytes,
+    extract::{rejection::BytesRejection, Query, State},
     http::{header, StatusCode},
     response::{IntoResponse, Response},
     Json,
@@ -210,15 +211,24 @@ pub async fn import(
     State(state): State<AppState>,
     user: CurrentUser,
     Query(params): Query<ImportParams>,
-    body: String,
+    body: Result<Bytes, BytesRejection>,
 ) -> AppResult<Response> {
-    let rows = read_rows(&body)?;
+    let body = body.map_err(|e| match e.status() {
+        StatusCode::PAYLOAD_TOO_LARGE => AppError::bad("CSV 檔案太大了，請分成幾份匯入"),
+        _ => AppError::bad("讀不到上傳的檔案，請再試一次"),
+    })?;
+    let text = std::str::from_utf8(&body).map_err(|_| {
+        AppError::bad(
+            "這個檔案不是 UTF-8 編碼。用 Excel 的話，另存新檔時請選「CSV UTF-8（逗號分隔）」",
+        )
+    })?;
+    let rows = read_rows(text)?;
     if params.dry_run {
         return preview(&state, &user, rows).await;
     }
 
     let now = db::now();
-    let mut tx = state.db.begin().await?;
+    let mut tx = db::begin_write(&state.db).await?;
     let mut created = 0;
     let mut problems = Vec::new();
     for row in rows {

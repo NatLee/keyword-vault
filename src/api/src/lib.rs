@@ -36,7 +36,8 @@ pub async fn build_state(mut config: Config) -> Result<AppState> {
                 .clone()
                 .unwrap_or_else(|| "http://127.0.0.1:8686".into())
         });
-    let access_config = access_kit::AccessConfig::from_env(&origin)?;
+    let access_config =
+        access_kit::AccessConfig::from_env(&origin)?.with_client_resolver(config.clients);
     config.cookie_secure |= access_config.secure_cookies();
     config.public_origin = Some(url::Url::parse(&origin)?.origin().ascii_serialization());
     let analyzer = Arc::new(analysis::Analyzer::load(

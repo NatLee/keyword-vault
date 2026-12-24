@@ -128,15 +128,10 @@ export function ImportDialog({ open, onClose, onImported }: { open: boolean; onC
       title="從 CSV 匯入"
       onClose={onClose}
       footer={
-        <>
-          <button type="button" className="btn btn-secondary" onClick={onClose}>
-            取消
-          </button>
-          <button type="button" className="btn btn-primary" disabled={!ready} onClick={() => void submit()}>
-            {busy ? <Spinner /> : <FileUp className="size-4" />}
-            {preview && preview.rows > 0 ? `匯入 ${preview.rows} 個關鍵字` : "匯入"}
-          </button>
-        </>
+        <button type="button" className="btn btn-primary" disabled={!ready} onClick={() => void submit()}>
+          {busy ? <Spinner /> : <FileUp className="size-4" />}
+          {preview && preview.rows > 0 ? `匯入 ${preview.rows} 個關鍵字` : "匯入"}
+        </button>
       }
     >
       <div className="flex flex-col gap-4 text-sm">
