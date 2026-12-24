@@ -25,6 +25,11 @@ struct Session(String);
 
 impl TestApp {
     async fn new() -> Self {
+        Self::behind(0).await
+    }
+
+    /// 前面有幾層可信任的反向代理。
+    async fn behind(proxies: usize) -> Self {
         let dir = TempDir::new().unwrap();
         let config = Config {
             bind: "127.0.0.1:0".into(),
@@ -32,6 +37,7 @@ impl TestApp {
             static_dir: dir.path().join("web"),
             public_origin: None,
             cookie_secure: false,
+            clients: access_kit::ClientResolver::new(proxies).unwrap(),
             default_slop: 20,
             segmentation_dict: None,
             setup_token: None,
@@ -158,6 +164,101 @@ fn ids(list: &Value) -> Vec<i64> {
         .collect();
     ids.sort_unstable();
     ids
+}
+
+/// 內建的 nginx 只會把自己看到的位址接在最後面；前面的都是對方自己填的。
+async fn login_through_nginx(t: &TestApp, spoofed: &str, client: &str, password: &str) -> u16 {
+    let forwarded = if spoofed.is_empty() {
+        client.to_owned()
+    } else {
+        format!("{spoofed}, {client}")
+    };
+    let req = Request::builder()
+        .method(Method::POST)
+        .uri("/api/auth/login")
+        .header(header::CONTENT_TYPE, "application/json")
+        .header("x-forwarded-for", forwarded)
+        .body(Body::from(
+            json!({ "username": "admin", "password": password }).to_string(),
+        ))
+        .unwrap();
+    t.send(req).await.0.as_u16()
+}
+
+#[tokio::test]
+async fn a_forged_forwarding_header_neither_evades_nor_spreads_the_lockout() {
+    let t = TestApp::behind(1).await;
+    t.admin().await;
+    for n in 0..5 {
+        let spoofed = format!("198.51.100.{n}");
+        assert_eq!(
+            login_through_nginx(&t, &spoofed, "203.0.113.9", "wrong").await,
+            401
+        );
+    }
+    // 換一個假的位址沒有用
+    assert_eq!(
+        login_through_nginx(&t, "198.51.100.99", "203.0.113.9", PASSWORD).await,
+        429
+    );
+    // 帳號本人從自己的位址照樣登得進來
+    assert_eq!(
+        login_through_nginx(&t, "", "203.0.113.10", PASSWORD).await,
+        200
+    );
+}
+
+#[tokio::test]
+async fn forwarding_headers_are_ignored_without_a_trusted_proxy() {
+    let t = TestApp::new().await;
+    t.admin().await;
+    for n in 0..5 {
+        let client = format!("203.0.113.{n}");
+        assert_eq!(login_through_nginx(&t, "", &client, "wrong").await, 401);
+    }
+    assert_eq!(
+        login_through_nginx(&t, "", "203.0.113.77", PASSWORD).await,
+        429
+    );
+}
+
+#[tokio::test]
+async fn parallel_login_guesses_share_one_budget() {
+    let t = TestApp::behind(1).await;
+    t.admin().await;
+    let guess = || login_through_nginx(&t, "", "203.0.113.9", "wrong");
+    let (a, b, c, d, e, f, g, h) = tokio::join!(
+        guess(),
+        guess(),
+        guess(),
+        guess(),
+        guess(),
+        guess(),
+        guess(),
+        guess()
+    );
+    let statuses = [a, b, c, d, e, f, g, h];
+    assert_eq!(statuses.iter().filter(|s| **s == 401).count(), 5);
+    assert_eq!(statuses.iter().filter(|s| **s == 429).count(), 3);
+}
+
+#[tokio::test]
+async fn guessing_the_current_password_is_limited_too() {
+    let t = TestApp::new().await;
+    let admin = t.admin().await;
+    let mut replies = Vec::new();
+    for current in ["wrong"; 5].into_iter().chain([PASSWORD]) {
+        let body = json!({ "current_password": current, "new_password": "another-pass-456" });
+        replies.push(
+            t.call(Some(&admin), Method::POST, "/api/auth/password", Some(body))
+                .await,
+        );
+    }
+    assert!(replies[..5]
+        .iter()
+        .all(|(status, _)| *status == StatusCode::BAD_REQUEST));
+    assert_eq!(replies[5].0, StatusCode::TOO_MANY_REQUESTS);
+    assert_eq!(replies[5].1["error"], "密碼錯誤太多次，請 5 分鐘後再試");
 }
 
 #[tokio::test]
@@ -807,6 +908,316 @@ async fn sharing_follows_visibility_and_groups() {
         )
         .await;
     assert_eq!(status, StatusCode::BAD_REQUEST, "管理員不能把自己降級");
+}
+
+/// 別人的組合關鍵字用到我的語法之後，我把語法改回私人、或管理員把對方移出群組：
+/// 之後的修改不能再流進對方的組合關鍵字和它的歷史紀錄。
+#[tokio::test]
+async fn edits_stop_reaching_combinations_whose_owner_lost_access() {
+    let t = TestApp::new().await;
+    let admin = t.admin().await;
+    let (amy_id, amy) = t.member(&admin, "amy").await;
+    let (ben_id, ben) = t.member(&admin, "ben").await;
+    let (status, group) = t
+        .call(
+            Some(&admin),
+            Method::POST,
+            "/api/groups",
+            Some(json!({ "name": "行銷", "member_ids": [amy_id, ben_id] })),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "{group}");
+    let shared = t
+        .create(
+            &amy,
+            json!({ "theme": "來源", "expression": "old", "visibility": "group" }),
+        )
+        .await["id"]
+        .as_i64()
+        .unwrap();
+    let own = t
+        .create(&ben, json!({ "theme": "自己的", "expression": "mine" }))
+        .await["id"]
+        .as_i64()
+        .unwrap();
+    let combo = t
+        .create(
+            &ben,
+            json!({ "theme": "Ben 的私人組合", "logic": format!("#{shared}|#{own}") }),
+        )
+        .await["id"]
+        .as_i64()
+        .unwrap();
+    let source = format!("/api/keywords/{shared}");
+    let target = format!("/api/keywords/{combo}");
+    let edit = |body: Value| t.call(Some(&amy), Method::PATCH, &source, Some(body));
+
+    // 看得到的時候照常連動
+    let (status, body) = edit(json!({ "expression": "v2" })).await;
+    assert_eq!((status, &body["cascaded"]), (StatusCode::OK, &json!(1)));
+
+    // 改回私人和改語法在同一次送出，也不能流過去
+    let (status, body) = edit(json!({ "expression": "secret1", "visibility": "private" })).await;
+    assert_eq!((status, &body["cascaded"]), (StatusCode::OK, &json!(0)));
+    assert_eq!(t.get(&ben, &target).await["expression"], "(v2)|(mine)");
+    let history = t.get(&ben, &format!("{target}/history")).await;
+    assert!(!history.to_string().contains("secret1"), "{history}");
+
+    // 重新分享之後補上最新內容
+    let (status, body) = edit(json!({ "visibility": "group" })).await;
+    assert_eq!((status, &body["cascaded"]), (StatusCode::OK, &json!(1)));
+    assert_eq!(t.get(&ben, &target).await["expression"], "(secret1)|(mine)");
+
+    // 移出群組也一樣
+    let (status, body) = t
+        .call(
+            Some(&admin),
+            Method::PATCH,
+            &format!("/api/groups/{}", group["id"]),
+            Some(json!({ "member_ids": [amy_id] })),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    let (status, body) = edit(json!({ "expression": "secret2" })).await;
+    assert_eq!((status, &body["cascaded"]), (StatusCode::OK, &json!(0)));
+    assert_eq!(t.get(&ben, &target).await["expression"], "(secret1)|(mine)");
+}
+
+/// 刪除會連同間接用到它的組合一起刪，詳情頁要先列出全部，也先說刪不刪得了。
+#[tokio::test]
+async fn detail_lists_everything_a_delete_would_take_along() {
+    let t = TestApp::new().await;
+    let admin = t.admin().await;
+    let (_, amy) = t.member(&admin, "amy").await;
+    let (_, ben) = t.member(&admin, "ben").await;
+    let id = |v: Value| v["id"].as_i64().unwrap();
+    let public =
+        |theme: &str| json!({ "theme": theme, "expression": theme, "visibility": "public" });
+    let a = id(t.create(&amy, public("a")).await);
+    let b = id(t.create(&amy, public("b")).await);
+    let direct = id(t
+        .create(
+            &amy,
+            json!({ "theme": "直接", "logic": format!("#{a}|#{b}"), "visibility": "public" }),
+        )
+        .await);
+    let indirect = id(t
+        .create(
+            &amy,
+            json!({ "theme": "間接", "logic": format!("#{direct}!#{b}") }),
+        )
+        .await);
+    let path = format!("/api/keywords/{a}");
+
+    let detail = t.get(&amy, &path).await;
+    assert_eq!(
+        detail["dependents"],
+        json!([{ "id": direct, "theme": "直接" }])
+    );
+    assert_eq!(
+        detail["descendants"],
+        json!([{ "id": direct, "theme": "直接" }, { "id": indirect, "theme": "間接" }])
+    );
+    assert_eq!(detail["cascade_blocked"], 0);
+
+    // 別人的私人組合：只給編號，不給主題；而且會擋住刪除
+    let hidden = id(t
+        .create(
+            &ben,
+            json!({ "theme": "機密專案", "logic": format!("#{direct}|#{b}") }),
+        )
+        .await);
+    let detail = t.get(&amy, &path).await;
+    assert_eq!(
+        detail["descendants"][2],
+        json!({ "id": hidden, "theme": null })
+    );
+    assert_eq!(detail["cascade_blocked"], 1);
+    let remove = format!("{path}?cascade=true");
+    let (status, _) = t.call(Some(&amy), Method::DELETE, &remove, None).await;
+    assert_eq!(status, StatusCode::CONFLICT);
+
+    // 管理員刪得了，刪掉的數量和列出來的一致
+    let detail = t.get(&admin, &path).await;
+    assert_eq!(detail["cascade_blocked"], 0);
+    let listed = detail["descendants"].as_array().unwrap().len();
+    let (status, body) = t.call(Some(&admin), Method::DELETE, &remove, None).await;
+    assert_eq!(
+        (status, &body["deleted"]),
+        (StatusCode::OK, &json!(listed + 1))
+    );
+}
+
+/// 停住的組合：詳情說得出來，而且擁有者還是可以改主題、標籤和分享範圍。
+#[tokio::test]
+async fn owners_can_still_edit_a_frozen_combination() {
+    let t = TestApp::new().await;
+    let admin = t.admin().await;
+    let (_, amy) = t.member(&admin, "amy").await;
+    let (_, ben) = t.member(&admin, "ben").await;
+    let id = |v: Value| v["id"].as_i64().unwrap();
+    let public =
+        |theme: &str| json!({ "theme": theme, "expression": theme, "visibility": "public" });
+    let a = id(t.create(&amy, public("a")).await);
+    let b = id(t.create(&ben, public("b")).await);
+    let logic = format!("#{a}|#{b}");
+    let combo = id(t
+        .create(
+            &ben,
+            json!({ "theme": "組合", "logic": logic, "visibility": "public" }),
+        )
+        .await);
+    let path = format!("/api/keywords/{combo}");
+    assert_eq!(t.get(&ben, &path).await["frozen"], false);
+
+    let source = format!("/api/keywords/{a}");
+    let hide = Some(json!({ "visibility": "private" }));
+    let (status, _) = t.call(Some(&amy), Method::PATCH, &source, hide).await;
+    assert_eq!(status, StatusCode::OK);
+    // 看的是擁有者看不看得到：amy 自己看得到 #a，這個組合一樣是停住的
+    assert_eq!(t.get(&amy, &path).await["frozen"], true);
+    let detail = t.get(&ben, &path).await;
+    assert_eq!(detail["frozen"], true);
+    assert_eq!(detail["refs"][0], json!({ "id": a, "theme": null }));
+
+    let edit = json!({ "theme": "新名字", "tags": ["新標籤"], "visibility": "private" });
+    let (status, body) = t.call(Some(&ben), Method::PATCH, &path, Some(edit)).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(body["keyword"]["theme"], "新名字");
+    assert_eq!(body["keyword"]["expression"], "(a)|(b)");
+    assert_eq!(body["keyword"]["logic"], logic);
+}
+
+/// 組合方式的預覽和存檔的判斷一致。
+#[tokio::test]
+async fn logic_preview_agrees_with_saving() {
+    let t = TestApp::new().await;
+    let admin = t.admin().await;
+    let (_, amy) = t.member(&admin, "amy").await;
+    let id = |v: Value| v["id"].as_i64().unwrap();
+    let plain = |e: &str| json!({ "theme": format!("主題 {e}"), "expression": e });
+    let a = id(t.create(&amy, plain("a|b")).await);
+    let b = id(t.create(&amy, plain("c")).await);
+    let secret = id(t.create(&admin, plain("secret")).await);
+    let combo = id(t
+        .create(
+            &amy,
+            json!({ "theme": "組合", "logic": format!("#{a}|#{b}") }),
+        )
+        .await);
+    let above = id(t
+        .create(
+            &amy,
+            json!({ "theme": "上層", "logic": format!("#{combo}!#{b}") }),
+        )
+        .await);
+    let preview = |body: Value| t.call(Some(&amy), Method::POST, "/api/tools/logic", Some(body));
+
+    let (status, body) = preview(json!({ "logic": format!("＃{a} ＆ {b}") })).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(body["valid"], true);
+    assert_eq!(body["expression"], "(a|b)&(c)");
+    assert_eq!(body["query_string"], r#"("a" OR "b") AND ("c")"#);
+    assert_eq!(
+        body["refs"],
+        json!([{ "id": a, "theme": "主題 a|b" }, { "id": b, "theme": "主題 c" }])
+    );
+    assert!(!body["clauses"].as_array().unwrap().is_empty());
+
+    for (logic, keyword_id) in [
+        (format!("#{a}&#{a}"), None),
+        (format!("#{a}&abc"), None),
+        (format!("#{a} #{b}"), None),
+        (format!("#{a}|"), None),
+        (format!("#{a}|#{secret}"), None),
+        (format!("#{a}|#{combo}"), Some(combo)),
+        (format!("#{a}|#{above}"), Some(combo)),
+    ] {
+        let (status, body) = preview(json!({ "logic": logic, "keyword_id": keyword_id })).await;
+        assert_eq!((status, &body["valid"]), (StatusCode::OK, &json!(false)));
+        assert!(!body.to_string().contains("secret"), "{body}");
+        let (method, path) = match keyword_id {
+            Some(id) => (Method::PATCH, format!("/api/keywords/{id}")),
+            None => (Method::POST, "/api/keywords".to_owned()),
+        };
+        let save = json!({ "theme": "x", "logic": logic });
+        let (status, saved) = t.call(Some(&amy), method, &path, Some(save)).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{logic}");
+        assert_eq!(saved["error"], body["error"]["message"], "{logic}");
+    }
+
+    // 只能替自己的關鍵字預覽
+    let other = json!({ "logic": format!("#{a}|#{b}"), "keyword_id": secret });
+    assert_eq!(preview(other).await.0, StatusCode::NOT_FOUND);
+    let anonymous = t
+        .call(
+            None,
+            Method::POST,
+            "/api/tools/logic",
+            Some(json!({ "logic": "#1|#2" })),
+        )
+        .await;
+    assert_eq!(anonymous.0, StatusCode::UNAUTHORIZED);
+}
+
+#[tokio::test]
+async fn usernames_may_be_up_to_64_characters() {
+    let t = TestApp::new().await;
+    let admin = t.admin().await;
+    let (_, _) = t.member(&admin, &"u".repeat(64)).await;
+    let (status, body) = t
+        .call(
+            Some(&admin),
+            Method::POST,
+            "/api/users",
+            Some(json!({ "username": "u".repeat(65), "password": PASSWORD })),
+        )
+        .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{body}");
+}
+
+/// 連動更新失敗的訊息不能說出改的人看不到的主題。
+#[tokio::test]
+async fn cascade_errors_do_not_name_combinations_the_editor_cannot_see() {
+    let t = TestApp::new().await;
+    let admin = t.admin().await;
+    let (_, ben) = t.member(&admin, "ben").await;
+    let public = |theme: &str| json!({ "theme": theme, "expression": "a", "visibility": "public" });
+    let a = t.create(&admin, public("A")).await["id"].as_i64().unwrap();
+    let b = t.create(&admin, public("B")).await["id"].as_i64().unwrap();
+    let logic = format!("#{b}{}", format!("|#{a}").repeat(20));
+    t.create(&ben, json!({ "theme": "機密專案", "logic": logic }))
+        .await;
+    let (status, body) = t
+        .call(
+            Some(&admin),
+            Method::PATCH,
+            &format!("/api/keywords/{a}"),
+            Some(json!({ "expression": "x".repeat(4_000) })),
+        )
+        .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{body}");
+    assert_eq!(body["error"], "這樣改的話，別人的一個組合關鍵字會太長");
+}
+
+#[tokio::test]
+async fn csv_import_explains_a_file_that_is_not_utf8() {
+    let t = TestApp::new().await;
+    let admin = t.admin().await;
+    let Session(cookie) = &admin;
+    // 「主題」的 Big5 編碼：繁體中文版 Excel 預設存成的 CSV
+    let big5 = b"\xA5\x44\xC3\x44,expression\r\na,b\r\n".to_vec();
+    let req = Request::builder()
+        .method(Method::POST)
+        .uri("/api/keywords/import?dry_run=true")
+        .header(header::COOKIE, cookie)
+        .header(header::CONTENT_TYPE, "text/csv")
+        .body(Body::from(big5))
+        .unwrap();
+    let (status, _, bytes) = t.send(req).await;
+    let body: Value = serde_json::from_slice(&bytes).unwrap();
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert!(body["error"].as_str().unwrap().contains("UTF-8"), "{body}");
 }
 
 #[tokio::test]

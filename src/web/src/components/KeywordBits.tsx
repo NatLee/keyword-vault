@@ -29,6 +29,11 @@ export function CombinationBadge() {
   );
 }
 
+/** 用編號引用關鍵字時的樣子：`#3` */
+export function RefChip({ id }: { id: number }) {
+  return <span className="ref-chip">#{id}</span>;
+}
+
 export function KeywordBadges({ keyword }: { keyword: Keyword }) {
   return (
     <>
@@ -38,13 +43,11 @@ export function KeywordBadges({ keyword }: { keyword: Keyword }) {
   );
 }
 
+/** 標籤不加 `#`：`#3` 留給關鍵字編號 */
 export function TagLink({ tag }: { tag: string }) {
   return (
-    <Link
-      to={`/keywords?tag=${encodeURIComponent(tag)}`}
-      className="rounded bg-zinc-100 px-2 py-1 text-xs text-zinc-600 hover:bg-brand-100 hover:text-brand-800 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-brand-950 dark:hover:text-brand-200"
-    >
-      #{tag}
+    <Link to={`/keywords?tag=${encodeURIComponent(tag)}`} className="tag-link" title={`看「${tag}」這一冊`}>
+      {tag}
     </Link>
   );
 }
@@ -66,7 +69,7 @@ export function FavoriteButton({
       aria-pressed={favorite}
       title={favorite ? "取消收藏" : "收藏"}
     >
-      <Star className={`size-4 ${favorite ? "fill-amber-400 text-amber-500" : "text-zinc-400"}`} />
+      <Star className={`size-4 ${favorite ? "fill-amber-400 text-amber-600 dark:text-amber-400" : "text-muted"}`} />
       {withLabel ? (favorite ? "已收藏" : "收藏") : <span className="visually-hidden">{favorite ? "取消收藏" : "收藏"}</span>}
     </button>
   );

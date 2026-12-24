@@ -52,7 +52,7 @@
 }
 .login-specimen > span {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: 13px;
   color: var(--muted);
 }
 .login-specimen code {
@@ -103,6 +103,24 @@
   font-size: 13px;
   line-height: 1.8;
   color: var(--ink-soft);
+}
+
+/* 已綁定帳號的第三方登入；沒有設定供應商時不顯示 */
+.provider-login {
+  display: grid;
+  gap: 12px;
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--rule);
+  font-size: 14px;
+}
+.provider-buttons {
+  display: grid;
+  gap: 8px;
+}
+.provider-login small {
+  font-size: 13px;
+  color: var(--muted);
 }
 
 @media (max-width: 899px) {

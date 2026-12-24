@@ -3,6 +3,7 @@
 @import "./styles/cabinet.css";
 @import "./styles/inspector.css";
 @import "./styles/auth.css";
+@import "./styles/dialog.css";
 
 /* 深色模式看 <html class="dark">，由 lib/theme.ts 依使用者的選擇切換。 */
 @custom-variant dark (&:where(.dark, .dark *));
@@ -18,7 +19,8 @@
   --surface: #f1eadb; /* 內嵌區塊、被選取的列 */
   --surface-strong: #e7dcc5;
   --rule: #e2d8c3; /* 分隔線、卡片邊框 */
-  --rule-strong: #cbbd9e; /* 輸入框邊框 */
+  --rule-strong: #cbbd9e; /* 比分隔線明顯的邊 */
+  --field-rule: #94845f; /* 輸入框邊框：和底色至少 3:1 */
   --ink: #2d261c;
   --ink-soft: #4d4335;
   --muted: #6b604e;
@@ -28,9 +30,6 @@
   --on-accent: #fffaf0;
   --brass: #b98b3f; /* 只做裝飾：抽屜、標籤邊 */
   --ok: #4c6427;
-  --ok-soft: #e8edd5;
-  --info: #3a5c70;
-  --info-soft: #e0e9ea;
   --danger: #a13c29;
   --danger-soft: #f8e5dc;
   --wood: #ba955c;
@@ -42,16 +41,7 @@
 
   --radius-sm: 6px;
   --radius: 10px;
-  --radius-lg: 14px;
   --font-serif: "Noto Serif TC Variable", "Songti TC", "PMingLiU", serif;
-
-  /* 舊名稱：access.css 與文件仍引用 */
-  --vault-paper: var(--paper);
-  --vault-rule: var(--rule);
-  --vault-ink: var(--ink);
-  --archive-sheet: var(--sheet);
-  --archive-ochre: var(--brass);
-  --archive-surface: var(--surface);
 }
 html.dark {
   --paper: #1b1712;
@@ -60,6 +50,7 @@ html.dark {
   --surface-strong: #3b3225;
   --rule: #3d3428;
   --rule-strong: #5a4c3a;
+  --field-rule: #857459;
   --ink: #f1e8d6;
   --ink-soft: #d9cdb6;
   --muted: #ab9e86;
@@ -69,9 +60,6 @@ html.dark {
   --on-accent: #241b0d;
   --brass: #b98b3f;
   --ok: #b7c983;
-  --ok-soft: #2b321c;
-  --info: #9fc2d2;
-  --info-soft: #1f2e35;
   --danger: #e89079;
   --danger-soft: #43221a;
   --wood: #4a3a22;
@@ -87,13 +75,15 @@ html.dark {
     "Noto Sans TC Variable", "PingFang TC", "Microsoft JhengHei", ui-sans-serif,
     system-ui, sans-serif;
   --font-mono:
-    "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
   /* 最小的內文字級是 13px。 */
   --text-xs: 13px;
   --text-xs--line-height: 1.6;
   --text-sm: 14px;
   --text-sm--line-height: 1.65;
+
+  --color-muted: var(--muted);
 
   /* Tailwind 的 zinc 換成暖色紙墨；頁面裡的 utility 會跟著走。 */
   --color-zinc-50: #f8f3e8;
@@ -152,7 +142,7 @@ html.dark {
   --color-amber-300: #e9c27c;
   --color-amber-400: #dcae5f;
   --color-amber-500: #c4933f;
-  --color-amber-600: #a2671a;
+  --color-amber-600: #8c5812;
   --color-amber-800: #56390f;
   --color-amber-900: #432c0c;
   --color-amber-950: #3a2f1b;
@@ -183,7 +173,7 @@ html.dark {
     font-weight: 600;
   }
   ::selection {
-    background: var(--accent-soft);
+    background: color-mix(in srgb, var(--accent) 32%, transparent);
     color: var(--ink);
   }
   :focus-visible {
@@ -206,7 +196,7 @@ html.dark {
     background: var(--sheet);
   }
   .btn {
-    @apply inline-flex items-center justify-center gap-2 px-3 py-2 text-sm font-semibold whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-2 px-3 py-2 text-sm font-semibold whitespace-nowrap transition-colors disabled:cursor-not-allowed;
     border: 1px solid transparent;
     border-radius: var(--radius-sm);
     line-height: 20px;
@@ -219,6 +209,17 @@ html.dark {
   .btn-primary:hover:not(:disabled) {
     background: var(--accent-strong);
     border-color: var(--accent-strong);
+  }
+  /* 不能按的時候字還是要看得清楚，所以換底色，不調透明度 */
+  .btn:disabled {
+    background: var(--surface);
+    border-color: var(--rule);
+    color: var(--muted);
+  }
+  .btn-ghost:disabled,
+  .btn-danger-quiet:disabled {
+    background: transparent;
+    border-color: transparent;
   }
   .btn-secondary {
     background: var(--sheet);
@@ -254,15 +255,21 @@ html.dark {
     background: var(--danger-soft);
   }
   .input {
-    @apply w-full px-3 py-2 text-sm disabled:opacity-60;
-    border: 1px solid var(--rule-strong);
+    @apply w-full px-3 py-2 text-sm;
+    border: 1px solid var(--field-rule);
     border-radius: var(--radius-sm);
     background: var(--sheet);
     color: var(--ink);
     line-height: 20px;
   }
   .input::placeholder {
-    color: var(--color-zinc-400);
+    color: var(--muted);
+    opacity: 1;
+  }
+  .input:disabled {
+    background: var(--surface);
+    border-color: var(--rule);
+    color: var(--muted);
   }
   .input:focus {
     border-color: var(--accent);
@@ -283,31 +290,101 @@ html.dark {
     @apply mt-1 text-xs;
     color: var(--muted);
   }
-  .kbd {
-    @apply inline-flex h-5 min-w-5 items-center justify-center px-1 font-mono text-xs leading-none;
-    border: 1px solid var(--rule-strong);
-    border-radius: 4px;
-    background: var(--surface);
-    color: var(--muted);
-  }
   .th {
-    @apply px-4 py-3 text-left text-xs font-semibold;
+    @apply px-4 py-3 text-left text-xs font-semibold whitespace-nowrap;
     color: var(--muted);
   }
   .td {
     @apply px-4 py-3 align-top text-sm;
   }
+  /* 語法說明的表格：手機上每一列改成一張小卡，才不會擠成一直條 */
+  @media (max-width: 767px) {
+    .rule-table thead {
+      display: none;
+    }
+    .rule-table tr {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 4px 12px;
+      padding: 12px 16px;
+    }
+    .rule-table td {
+      padding: 0;
+    }
+    .rule-table td:nth-child(2),
+    .rule-table td:nth-child(3) {
+      grid-column: 1 / -1;
+    }
+    .rule-table td:nth-child(4) {
+      grid-row: 1;
+      grid-column: 2;
+    }
+  }
   /* 關鍵字語法：等寬字、可以換行 */
   .expr {
-    @apply font-mono break-all whitespace-pre-wrap;
+    @apply font-mono whitespace-pre-wrap;
+    overflow-wrap: anywhere;
     font-size: 13px;
     line-height: 1.85;
   }
-  /* 小標：只留在每個畫面的開場，不到處貼 */
+  /* 放語法和編譯結果的底：很長的內容在裡面捲，不把後面的東西推走 */
+  .code-well {
+    max-height: 264px;
+    padding: 12px 16px;
+    overflow-y: auto;
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+    color: var(--ink);
+  }
+  .copy-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 12px;
+    min-height: 32px;
+    margin-bottom: 8px;
+  }
+  .check-line {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    font-size: 14px;
+  }
+  .check-line > svg {
+    margin-top: 4px;
+  }
+  .check-line.is-ok {
+    color: var(--ok);
+  }
+  .check-line.is-bad {
+    color: var(--danger);
+  }
+  .ref-chip {
+    @apply rounded bg-sky-100 px-1 font-mono text-xs text-sky-800 dark:bg-sky-950 dark:text-sky-300;
+  }
+  .tag-link {
+    @apply rounded px-2 py-1 text-xs;
+    border: 1px solid var(--rule);
+    color: var(--ink-soft);
+  }
+  .tag-link:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .diff-ins {
+    @apply rounded bg-emerald-100 text-emerald-900 no-underline dark:bg-emerald-950 dark:text-emerald-200;
+  }
+  .diff-del {
+    @apply rounded bg-rose-100 text-rose-900 dark:bg-rose-950 dark:text-rose-300;
+  }
   .eyebrow {
-    font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: 13px;
     letter-spacing: 0.08em;
+    color: var(--accent);
+  }
+  .catalogue-number {
+    font-family: var(--font-mono);
     color: var(--accent);
   }
   /* 分段切換：外觀、範圍、檢視方式共用 */
@@ -332,20 +409,98 @@ html.dark {
       background-color 0.15s,
       color 0.15s;
   }
+  .segmented.is-wide {
+    display: flex;
+  }
+  .segmented.is-wide > button {
+    flex: 1;
+    min-height: 36px;
+    font-size: 14px;
+  }
   .segmented > button:hover {
     color: var(--ink);
   }
   .segmented > button[aria-checked="true"],
-  .segmented > button[aria-selected="true"],
   .segmented > button[aria-pressed="true"] {
     background: var(--sheet);
     color: var(--accent);
     font-weight: 600;
   }
   .dark .segmented > button[aria-checked="true"],
-  .dark .segmented > button[aria-selected="true"],
   .dark .segmented > button[aria-pressed="true"] {
     background: var(--surface-strong);
+  }
+  /* 分享範圍這種「選一個」的卡片；真正的 radio 看不見，焦點框畫在卡片上 */
+  .choice {
+    padding: 8px 12px;
+    border: 1px solid var(--field-rule);
+    border-radius: var(--radius-sm);
+    font-size: 14px;
+    cursor: pointer;
+    transition:
+      background-color 0.15s,
+      border-color 0.15s;
+  }
+  .choice:hover {
+    background: var(--surface);
+  }
+  .choice.is-checked {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+  .choice:focus-within {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .search-field {
+    position: relative;
+    display: block;
+    flex: 1;
+    min-width: 0;
+  }
+  .search-field > svg {
+    position: absolute;
+    top: 50%;
+    left: 12px;
+    transform: translateY(-50%);
+    pointer-events: none;
+    color: var(--muted);
+  }
+  .search-field > .input {
+    padding-left: 40px;
+  }
+  .picker {
+    overflow: hidden;
+    border: 1px solid var(--field-rule);
+    border-radius: var(--radius-sm);
+  }
+  .picker:focus-within {
+    border-color: var(--accent);
+  }
+  .picker-search {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 12px;
+    border-bottom: 1px solid var(--rule);
+    color: var(--muted);
+  }
+  .picker-search:focus-within {
+    background: var(--accent-soft);
+  }
+  .picker-search > input {
+    flex: 1;
+    min-width: 0;
+    padding: 8px 0;
+    background: transparent;
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--ink);
+    outline: none;
+  }
+  .picker-search > input::placeholder {
+    color: var(--muted);
+    opacity: 1;
   }
 }
 

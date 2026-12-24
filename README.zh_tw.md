@@ -40,8 +40,8 @@
 <table>
   <tr>
     <td width="50%" valign="top">
-      <a href="docs/images/screenshot-overview-light.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/gallery/overview-dark.webp"><img src="docs/images/gallery/overview-light.webp" alt="語法工作台：藏書目錄、主題分冊與最近修訂" width="100%"></picture></a>
-      <br><b>語法工作台</b><br>館藏總覽，依主題分冊
+      <a href="docs/images/screenshot-overview-light.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/gallery/overview-dark.webp"><img src="docs/images/gallery/overview-light.webp" alt="語法工作台：搜尋、最近修訂、館藏抽屜與主題分冊" width="100%"></picture></a>
+      <br><b>語法工作台</b><br>搜尋、最近修訂和館藏總覽
     </td>
     <td width="50%" valign="top">
       <a href="docs/images/screenshot-keywords-light.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/gallery/keywords-dark.webp"><img src="docs/images/gallery/keywords-light.webp" alt="語法庫：搜尋、範圍與主題篩選、標示語法的索引卡" width="100%"></picture></a>
@@ -50,11 +50,11 @@
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <a href="docs/images/screenshot-detail-light.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/gallery/detail-dark.webp"><img src="docs/images/gallery/detail-light.webp" alt="組合關鍵字的詳情頁與結構圖" width="100%"></picture></a>
+      <a href="docs/images/screenshot-detail-light.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/gallery/detail-dark.webp"><img src="docs/images/gallery/detail-light.webp" alt="組合關鍵字的詳情頁：語法、query_string、組合方式與結構圖" width="100%"></picture></a>
       <br><b>關鍵字詳情</b><br>看清楚組合關鍵字裡面有什麼
     </td>
     <td width="50%" valign="top">
-      <a href="docs/images/screenshot-inspector-light.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/gallery/inspector-dark.webp"><img src="docs/images/gallery/inspector-light.webp" alt="語法解剖：起點、草稿與預覽選項" width="100%"></picture></a>
+      <a href="docs/images/screenshot-inspector-light.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/gallery/inspector-dark.webp"><img src="docs/images/gallery/inspector-light.webp" alt="語法解剖：起點、草稿、編譯結果與結構圖" width="100%"></picture></a>
       <br><b>語法解剖</b><br>拆開來試寫，原稿不會變
     </td>
   </tr>

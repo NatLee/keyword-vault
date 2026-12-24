@@ -71,3 +71,15 @@ test("密碼錯了會顯示後端的訊息，並清掉密碼", async () => {
   expect(await screen.findByRole("alert")).toHaveTextContent("no fake for POST /auth/login");
   expect(screen.getByLabelText("密碼")).toHaveValue("");
 });
+
+test("登入頁只列出設定好的第三方登入；都沒設定就不顯示", async () => {
+  const provider = (name: string, enabled: boolean) => ({ provider: name.toLowerCase(), name, enabled, login_start_url: `/oauth/login/${name}`, disabled_code: enabled ? null : "provider_not_configured" });
+  fakeApi({
+    ...common,
+    "GET /auth/state": () => ({ setup_required: false, user: null }),
+    "GET /access/providers": () => ({ items: [provider("GitHub", true), provider("Google", false)] }),
+  });
+  renderApp();
+  expect(await screen.findByRole("button", { name: "GitHub 登入" })).toBeEnabled();
+  expect(screen.queryByText(/Google/)).not.toBeInTheDocument();
+});

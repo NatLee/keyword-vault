@@ -5,7 +5,7 @@ import { api } from "../api";
 import { DiffView } from "../components/Expression";
 import { PageBody } from "../components/Layout";
 import { CheckResultView, useCheck } from "../components/SyntaxCheck";
-import { Empty, ErrorBanner, PageHeader } from "../components/ui";
+import { Empty, ErrorBanner, Loading, PageHeader } from "../components/ui";
 import { errorText, useDebounced } from "../lib/hooks";
 import type { DiffResult } from "../types";
 
@@ -31,37 +31,45 @@ function Side({ id, label, value, onChange }: { id: string; label: string; value
   );
 }
 
-/** 比對兩段語法哪裡不一樣。`?a=…&b=…` 可以預先帶入。 */
+/** 比對兩段語法哪裡不一樣。`?a=…&b=…` 可以預先帶入，`?keyword=3` 會把那份語法放在左邊。 */
 export function Compare() {
   const [params] = useSearchParams();
+  const keywordId = Number(params.get("keyword")) || null;
   const [a, setA] = useState(params.get("a") ?? "");
   const [b, setB] = useState(params.get("b") ?? "");
-  const pair = useDebounced(`${a}\u0000${b}`, 250);
-  const [diff, setDiff] = useState<DiffResult | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const pair = `${a}\u0000${b}`;
+  const debounced = useDebounced(pair, 250);
+  const [settled, setSettled] = useState<{ pair: string; diff: DiffResult | null; error: string | null } | null>(null);
 
   useEffect(() => {
-    const [left, right] = pair.split("\u0000");
-    if (!left.trim() || !right.trim()) {
-      setDiff(null);
-      setError(null);
-      return;
-    }
+    if (!keywordId) return;
     let stale = false;
+    setLoadError(null);
     api
-      .diff(left, right)
-      .then((d) => {
-        if (stale) return;
-        setDiff(d);
-        setError(null);
-      })
-      .catch((e) => {
-        if (!stale) setError(errorText(e));
-      });
+      .keyword(keywordId)
+      .then((k) => !stale && setA(k.expression))
+      .catch((e) => !stale && setLoadError(errorText(e)));
     return () => {
       stale = true;
     };
-  }, [pair]);
+  }, [keywordId]);
+
+  const ready = a.trim() !== "" && b.trim() !== "";
+  useEffect(() => {
+    const [left, right] = debounced.split("\u0000");
+    if (!left.trim() || !right.trim()) return;
+    let stale = false;
+    api
+      .diff(left, right)
+      .then((diff) => !stale && setSettled({ pair: debounced, diff, error: null }))
+      .catch((e) => !stale && setSettled({ pair: debounced, diff: null, error: errorText(e) }));
+    return () => {
+      stale = true;
+    };
+  }, [debounced]);
+  // 只顯示和目前兩段語法相符的結果，改到一半時不留著舊的差異
+  const current = ready && settled?.pair === pair ? settled : null;
 
   return (
     <PageBody>
@@ -80,25 +88,37 @@ export function Compare() {
           </button>
         }
       />
+      {loadError && (
+        <div className="mb-4">
+          <ErrorBanner message={loadError} />
+        </div>
+      )}
       <div className="grid gap-4 md:grid-cols-2">
         <Side id="compare-a" label="原本的" value={a} onChange={setA} />
         <Side id="compare-b" label="新的" value={b} onChange={setB} />
       </div>
       <section className="card mt-4">
         <h2 className="border-b border-zinc-100 px-4 py-3 text-sm font-semibold sm:px-5 dark:border-zinc-800">差異</h2>
-        {error ? (
-          <div className="p-4">
-            <ErrorBanner message={error} />
-          </div>
-        ) : !diff ? (
+        {!ready ? (
           <Empty icon={GitCompareArrows} title="兩邊都貼上語法就會開始比對">
             紅色刪除線是原本有、新的沒有的字；綠色是新加的字。
           </Empty>
-        ) : diff.same ? (
+        ) : !current ? (
+          <div className="px-4 sm:px-5">
+            <Loading label="比對中…" />
+          </div>
+        ) : current.error ? (
+          <div className="p-4">
+            <ErrorBanner message={current.error} />
+          </div>
+        ) : current.diff?.same ? (
           <Empty icon={Equal} title="兩段語法一模一樣" />
         ) : (
           <div className="p-4 sm:p-5">
-            <DiffView segments={diff.segments} />
+            <DiffView segments={current.diff?.segments ?? []} />
+            <p className="hint mt-3">
+              <del className="diff-del">刪除線</del> 是原本有、新的沒有的字；<ins className="diff-ins">底色</ins> 是新加的字。
+            </p>
           </div>
         )}
       </section>

@@ -1,0 +1,126 @@
+/* 對話框與右下角的提示。 */
+.dialog-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 48px 16px;
+}
+.dialog-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgb(27 23 18 / 50%);
+}
+.dialog {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 480px;
+  max-height: calc(100dvh - 96px);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  background: var(--sheet);
+}
+.dialog.is-wide {
+  max-width: 720px;
+}
+.dialog-head {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 12px 12px 20px;
+  border-bottom: 1px solid var(--rule);
+}
+.dialog-head h2 {
+  font-family: var(--font-serif);
+  font-size: 18px;
+}
+/* 內容自己捲動，動作列一直看得到 */
+.dialog-body {
+  min-height: 0;
+  padding: 20px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.dialog-foot {
+  display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 20px;
+  border-top: 1px solid var(--rule);
+}
+.dialog-foot.is-asking {
+  background: var(--accent-soft);
+  border-radius: 0 0 var(--radius) var(--radius);
+}
+.dialog-foot.is-asking > p {
+  flex: 1 1 200px;
+  font-size: 14px;
+}
+.dialog .quoted {
+  padding: 8px 12px;
+  border-left: 3px solid var(--rule-strong);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--ink-soft);
+}
+/* 會一起被刪掉的東西 */
+.doomed {
+  display: grid;
+  gap: 8px;
+  max-height: 240px;
+  padding: 12px 16px;
+  overflow-y: auto;
+  border-radius: var(--radius-sm);
+  background: var(--danger-soft);
+}
+
+.toasts {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 60;
+  display: grid;
+  justify-items: end;
+  gap: 8px;
+  max-width: calc(100vw - 32px);
+  pointer-events: none;
+}
+.toast {
+  max-width: 400px;
+  padding: 12px 16px;
+  border-radius: var(--radius-sm);
+  background: var(--ink);
+  font-size: 14px;
+  color: var(--paper);
+}
+.toast.is-error {
+  background: var(--danger);
+  color: var(--sheet);
+}
+
+@media (max-width: 767px) {
+  .dialog-overlay {
+    padding: 16px 8px;
+  }
+  .dialog {
+    max-height: calc(100dvh - 32px);
+  }
+  .dialog-head {
+    padding: 8px 8px 8px 16px;
+  }
+  .dialog-body {
+    padding: 16px;
+  }
+  .dialog-foot {
+    padding: 12px 16px;
+  }
+}

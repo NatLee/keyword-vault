@@ -1,4 +1,6 @@
-# Query anatomy implementation plan
+# Query anatomy: design and verification record
+
+> Historical record from November 2026. The page has since been rearranged: the compiled output and the save box sit directly under the draft, and the structure diagram follows. The current behaviour is described in the [feature tour](tour.md#anatomy-語法解剖).
 
 Goal: help a team understand saved expressions and safely refine a draft before saving a reusable query.
 

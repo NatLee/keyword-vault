@@ -55,12 +55,12 @@ Screenshots: the scripts in `docs/` regenerate every full-size image. Env vars (
 - The README is bilingual: `README.md` (English) and `README.zh_tw.md` (Traditional Chinese) have the same sections, images and commands. Change both together and keep the language switch on line 1. The README is a short introduction; details belong in the bilingual pages under `docs/`.
 - User-visible changes get an entry under `## [Unreleased]` in `CHANGELOG.md` (Keep a Changelog, English).
 - Do not weaken or delete tests to make them pass.
-- Styling: use the tokens in `src/web/src/index.css`. Spacing in multiples of 4px, font weights 400 and 600 only, no shadows, blur or glow, body text at least 13px. `python3 docs/audit-styles.py` must pass. Light and dark both meet WCAG AA, and nothing overflows horizontally at 390px. No new styling dependencies.
+- Styling: use the tokens in `src/web/src/index.css`. Spacing in multiples of 4px, font weights 400 and 600 only, no shadows, blur or glow, text at least 13px. `python3 docs/audit-styles.py` must pass. Light and dark both meet WCAG AA, and nothing overflows horizontally at 390px. No new styling dependencies.
 - Keep accessible names, labels and roles stable. Tests and capture scripts select by them (帳號, 密碼, 登入, 草稿語法, 另存來源語法, …). If you rename one, update the scripts, both READMEs and the pages under `docs/`.
-- The parser decides semantics. The front end never re-parses expressions or guesses AND/OR precedence; operators are emitted in the order written.
+- The parser decides semantics. The front end never re-parses expressions or combination logic, and never guesses AND/OR precedence; operators are emitted in the order written.
 - `es-keyword-query` keeps version 0.1.0, Rust 1.74 and its public API. The application is versioned by git tag (`v1.0.0`).
-- `crates/access-kit/` is shared byte-for-byte with the project's other public repositories. Change it only through a patch applied to every copy, then run `python3 -B crates/access-kit/scripts/snapshot.py --write` and `--check`.
-- Passwords are 8 to 200 characters everywhere, self-registration included (owner decision, 2026-12-09). The front end takes the rule and hint from `src/web/src/lib/passwordRules.ts`.
+- `crates/access-kit/` has one lineage, shared byte-for-byte by every application that uses it. Translate its stable codes here (`src/web/src/lib/access.ts`) instead of editing it. Change it only through a patch applied to every copy, then run `python3 -B crates/access-kit/scripts/snapshot.py --write` and `--check`.
+- Passwords are 8 to 200 characters everywhere, self-registration included (owner decision, 2026-12-09). The front end takes the rule and hint from `src/web/src/lib/passwordRules.ts`. Usernames are 3 to 64 characters and display names 1 to 100, also everywhere (`src/web/src/lib/accountRules.ts`).
 - Sharing: 群組 means "anyone who shares a group with the owner"; groups are administrator-managed. A legacy CSV 是 imports as 群組. See `context/decisions.md` (2026-12-09) before changing visibility or import mapping.
 - Rust incremental compilation is off (`.cargo/config.toml`: `[build] incremental = false`) because incremental caches in `target/` filled the development machine's disk. Do not turn it back on, and run `cargo clean` when you finish.
 - Environment prefixes: `KV_*` for the application, `ACCESS_*` for access-kit. The default port is 8686.
@@ -70,9 +70,9 @@ Screenshots: the scripts in `docs/` regenerate every full-size image. Env vars (
 ## Known gaps (as of 2026-12-09)
 
 - The front end has no ESLint/Prettier; `tsc -b`, vitest and `audit-styles.py` are the gates.
-- The Compose/nginx path (`docker compose up`, `docs/verify-consolidation-compose.py`) and the Docker image build were not re-run during the December 2026 UI and README rounds.
+- 2026-12-25: both Compose images were built and started under a throwaway project; `docs/smoke-test.sh`, the login limit with forged `X-Forwarded-For` values, gzip, cache headers and the missing-asset 404 passed through nginx. `docs/verify-consolidation-compose.py` was not re-run.
 - Playwright's own ffmpeg is not installed on the development machine, so `docs/capture-motion.py` needs the scratch `PLAYWRIGHT_BROWSERS_PATH` shim described in [context/verification.md](context/verification.md) to record `feature-motion.webm`.
-- The setup-token first-login images (`consolidation-first-login-*`) are reproduced natively, with the token set and an IPv4-mapped loopback bind, not through nginx.
+- The setup-token first-login images (`consolidation-first-login-*`) are reproduced natively, with the token set and the forwarding header nginx adds, not through nginx.
 - `crates/es-keyword-query/docs/` mirrors the archived es-keyword-query repository's docs and images. Sync them from there; do not re-capture them here.
 - The compiler MSRV check (`scripts/check-compiler-msrv.sh`) runs only in CI and was not run locally in recent rounds.
 - Google and GitHub sign-in have only been exercised against the loopback mock provider, never a real provider.

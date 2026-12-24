@@ -1,21 +1,5 @@
 /* 語法推敲桌與語法結構圖。 */
 
-.inspection-title {
-  margin-bottom: 28px;
-}
-.inspection-title h1 {
-  margin: 4px 0;
-  font-family: var(--font-serif);
-  font-size: 30px;
-  line-height: 1.35;
-}
-.inspection-title h1 em {
-  font-style: normal;
-  color: var(--accent);
-}
-.inspection-title p {
-  color: var(--muted);
-}
 .inspection-workspace {
   display: grid;
   grid-template-columns: 296px minmax(0, 1fr);
@@ -25,7 +9,6 @@
 .inspection-library,
 .inspection-draft,
 .inspection-controls,
-.inspection-result,
 .inspection-save {
   min-width: 0;
   border: 1px solid var(--rule);
@@ -44,9 +27,8 @@
   font-size: 13px;
   color: var(--muted);
 }
-.inspection-section > span:first-child {
-  font-size: 14px;
-  font-weight: 600;
+.inspection-section > h2 {
+  font-size: 16px;
   color: var(--ink);
 }
 .inspection-search {
@@ -54,12 +36,18 @@
   align-items: center;
   gap: 8px;
   padding: 8px 12px;
-  border: 1px solid var(--rule-strong);
+  border: 1px solid var(--field-rule);
   border-radius: var(--radius-sm);
   color: var(--muted);
 }
 .inspection-search:focus-within {
   border-color: var(--accent);
+  outline: 2px solid color-mix(in srgb, var(--accent) 30%, transparent);
+}
+.inspection-search input::placeholder,
+.inspection-draft textarea::placeholder {
+  color: var(--muted);
+  opacity: 1;
 }
 .inspection-search input {
   flex: 1;
@@ -74,8 +62,8 @@
   display: block;
   width: 100%;
   margin-top: 12px;
-  padding: 12px;
-  border: 1px dashed var(--rule-strong);
+  padding: 8px 12px;
+  border: 1px dashed var(--field-rule);
   border-radius: var(--radius-sm);
   font-weight: 600;
   text-align: left;
@@ -113,9 +101,10 @@
 .inspection-saved button[aria-pressed="true"] {
   background: var(--accent-soft);
 }
-.inspection-saved span {
+.inspection-saved strong > span {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: 13px;
+  font-weight: 400;
   color: var(--muted);
 }
 .inspection-saved strong {
@@ -155,9 +144,9 @@
 .inspection-draft textarea {
   display: block;
   width: 100%;
-  min-height: 132px;
-  padding: 16px;
-  border: 1px solid var(--rule-strong);
+  min-height: 104px;
+  padding: 12px 16px;
+  border: 1px solid var(--field-rule);
   border-radius: var(--radius-sm);
   background: var(--paper);
   font-family: var(--font-mono);
@@ -181,18 +170,6 @@
   font-size: 13px;
   color: var(--muted);
 }
-.inspection-source-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  margin-top: 8px;
-  font-size: 13px;
-  color: var(--accent);
-}
-.inspection-source-link:hover {
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
 .inspection-controls {
   display: grid;
   gap: 12px;
@@ -205,8 +182,16 @@
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
-  justify-content: space-between;
-  gap: 12px 16px;
+  gap: 12px 24px;
+}
+.inspection-controls-row > .btn {
+  margin-left: auto;
+}
+.inspection-controls-row > h2 {
+  margin-right: auto;
+}
+.inspection-controls-row > h2 ~ .btn {
+  margin-left: 0;
 }
 .inspection-controls label {
   display: grid;
@@ -228,12 +213,6 @@
 }
 .inspection-controls .hint {
   margin: 0;
-}
-.inspection-result {
-  padding: 16px 20px;
-}
-.inspection-result:empty {
-  display: none;
 }
 .inspection-filter-title {
   margin-bottom: 8px;
@@ -265,48 +244,28 @@
 }
 .analysis-token small {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: 13px;
   color: var(--muted);
+}
+.inspection-result {
+  margin-top: 16px;
 }
 .inspection-save {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(200px, 1fr);
-  gap: 24px;
-  padding: 24px;
-  background: var(--surface);
-}
-.inspection-save h2 {
-  margin: 4px 0 8px;
-  font-family: var(--font-serif);
-  font-size: 20px;
-  line-height: 1.5;
-}
-.inspection-save p {
-  font-size: 13px;
-  line-height: 1.8;
-  color: var(--muted);
+  padding: 16px 20px;
 }
 .inspection-save-fields {
   display: flex;
-  flex-direction: column;
   gap: 8px;
 }
-.inspection-save-fields label {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--ink-soft);
-}
-.inspection-save-fields .btn {
-  align-self: flex-end;
-  margin-top: 4px;
-}
-.inspection-save > .hint {
-  grid-column: 1 / -1;
+.inspection-save-fields .input {
+  flex: 1;
+  min-width: 0;
 }
 .inspection-save .inspection-success {
-  grid-column: 1 / -1;
-  padding-top: 16px;
-  border-top: 1px solid var(--rule-strong);
+  margin-top: 12px;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
   font-size: 14px;
   color: var(--ok);
 }
@@ -321,6 +280,8 @@
  * 連線是 SVG 畫的：每列 54px（節點 46px + 上下 4px / 8px），
  * 節點從 84px 起（手機 52px）。改這些數字要一起改 QueryAnatomy.tsx。 */
 .anatomy {
+  /* 結構圖放在編輯器、詳情頁和解剖頁，照自己的寬度決定要不要疊起來 */
+  container-type: inline-size;
   min-width: 0;
   overflow: hidden;
   border: 1px solid var(--rule);
@@ -356,24 +317,16 @@
 }
 .anatomy-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 264px;
+  grid-template-columns: minmax(0, 1fr) 232px;
 }
 .anatomy-diagram {
   min-width: 0;
-  padding: 20px 20px 20px 0;
+  padding: 12px 20px 20px 0;
 }
 .anatomy-root {
   padding: 0 0 12px 20px;
   font-size: 13px;
   color: var(--muted);
-}
-.anatomy-root > span {
-  margin-right: 8px;
-  color: var(--brass);
-}
-.anatomy-root small {
-  float: right;
-  font-size: 13px;
 }
 .anatomy-rows {
   position: relative;
@@ -431,14 +384,14 @@
 .node-number {
   flex-shrink: 0;
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: 13px;
   color: var(--muted);
 }
 .node-join {
   flex-shrink: 0;
   min-width: 28px;
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--accent);
 }
@@ -457,7 +410,7 @@
 .node-kind {
   flex-shrink: 0;
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: 13px;
   color: var(--muted);
 }
 .anatomy-note {
@@ -513,15 +466,6 @@
   line-height: 1.7;
   color: var(--muted);
 }
-.anatomy-compact .anatomy-layout {
-  grid-template-columns: minmax(0, 1fr) 200px;
-}
-.anatomy-compact .anatomy-note {
-  padding: 16px;
-}
-.anatomy-compact .anatomy-note h3 {
-  font-size: 16px;
-}
 .editor-anatomy summary {
   padding: 8px 0;
   font-size: 13px;
@@ -542,31 +486,30 @@
   }
 }
 @media (max-width: 767px) {
-  .inspection-title h1 {
-    font-size: 24px;
-  }
   .inspection-draft,
-  .inspection-controls {
-    padding: 16px;
-  }
+  .inspection-controls,
   .inspection-save {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 16px;
     padding: 16px;
   }
-  .inspection-controls-row > label,
-  .inspection-controls-row > .btn {
+  .inspection-save-fields {
+    flex-direction: column;
+  }
+  .inspection-controls-row > label {
     flex: 1 1 100%;
   }
+  .inspection-controls-row > .btn {
+    margin-left: -12px;
+  }
+}
+@container (max-width: 620px) {
   .anatomy-heading {
     padding: 12px 16px;
   }
-  .anatomy-layout,
-  .anatomy-compact .anatomy-layout {
+  .anatomy-layout {
     grid-template-columns: minmax(0, 1fr);
   }
   .anatomy-diagram {
-    padding: 16px 12px 16px 0;
+    padding: 12px 12px 16px 0;
   }
   .anatomy-root {
     padding: 0 0 12px 16px;

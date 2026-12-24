@@ -1,6 +1,5 @@
 # Rust build output
 /target/
-src/api/target/
 
 # Web
 node_modules/

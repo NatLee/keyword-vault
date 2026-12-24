@@ -41,7 +41,7 @@ export function Guide() {
 
       <section className="card mb-4 p-4 sm:p-5">
         <h2 className="mb-1 text-sm font-semibold">試試看</h2>
-        <p className="mb-3 text-sm text-zinc-500 dark:text-zinc-400">邊打邊檢查，下面是實際送出去的 query_string。</p>
+        <p className="mb-3 text-sm text-muted">邊打邊檢查，下面是實際送出去的 query_string。</p>
         <label className="visually-hidden" htmlFor="guide-expression">
           關鍵字語法
         </label>
@@ -52,20 +52,20 @@ export function Guide() {
           value={expression}
           onChange={(e) => setExpression(e.target.value)}
         />
-        <label className="mt-2 mb-3 flex w-fit items-center gap-2 text-sm">
+        <label className="mt-2 mb-3 flex w-fit flex-wrap items-center gap-x-2 text-sm">
           <input
             type="checkbox"
             className="size-4 accent-brand-600"
             checked={precise}
             onChange={(e) => setPrecise(e.target.checked)}
           />
-          精準比對
-          <span className="text-zinc-500 dark:text-zinc-400">（每個詞加上引號；關掉的話 * 這類萬用字元才有作用）</span>
+          精確片語模式
+          <span className="text-muted">（每個詞加上引號；關掉的話 * 這類萬用字元才有作用）</span>
         </label>
         <CheckResultView {...check} />
         {check.result?.valid && check.result.terms.length > 0 && (
           <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
-            <span className="text-zinc-500 dark:text-zinc-400">用到的詞</span>
+            <span className="text-muted">用到的詞</span>
             {check.result.terms.map((t, i) => (
               <span key={i} className="rounded border border-zinc-200 px-2 py-1 font-mono dark:border-zinc-700">
                 {t}
@@ -76,7 +76,7 @@ export function Guide() {
       </section>
 
       <section className="card mb-4 overflow-x-auto">
-        <table className="w-full">
+        <table className="rule-table w-full">
           <thead>
             <tr className="border-b border-zinc-100 dark:border-zinc-800">
               <th className="th">寫法</th>

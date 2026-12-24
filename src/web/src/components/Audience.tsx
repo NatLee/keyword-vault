@@ -51,8 +51,21 @@ export function EditorAudience({ ownerId }: { ownerId?: number }) {
   );
 }
 
-/** 關鍵字詳情的「誰看得到」。 */
-export function KeywordAudience({ keyword }: { keyword: Keyword }) {
+/** 關鍵字詳情的「誰看得到」。`embedded` 是直接或間接用到它的組合關鍵字數量。 */
+export function KeywordAudience({ keyword, embedded = 0 }: { keyword: Keyword; embedded?: number }) {
+  return (
+    <>
+      <Readers keyword={keyword} />
+      {embedded > 0 && keyword.visibility !== "public" && (
+        <p className="hint mt-2">
+          另外，用到它的 {embedded} 個組合關鍵字裡也有它的內容；看得到那些組合的人，一樣讀得到這份語法。
+        </p>
+      )}
+    </>
+  );
+}
+
+function Readers({ keyword }: { keyword: Keyword }) {
   const viewer = useOptionalUser();
   const mine = viewer?.id === keyword.owner.id;
   const owner = mine ? "你" : keyword.owner.display_name;

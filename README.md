@@ -42,8 +42,8 @@ You host it yourself with one Docker Compose file. Data is stored in SQLite, so 
 <table>
   <tr>
     <td width="50%" valign="top">
-      <a href="docs/images/screenshot-overview-light.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/gallery/overview-dark.webp"><img src="docs/images/gallery/overview-light.webp" alt="Workbench: collection drawers, topic volumes and recent revisions" width="100%"></picture></a>
-      <br><b>Workbench</b><br>The collection at a glance, by topic
+      <a href="docs/images/screenshot-overview-light.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/gallery/overview-dark.webp"><img src="docs/images/gallery/overview-light.webp" alt="Workbench: search, recent revisions, collection drawers and topic volumes" width="100%"></picture></a>
+      <br><b>Workbench</b><br>Search, recent revisions and the collection at a glance
     </td>
     <td width="50%" valign="top">
       <a href="docs/images/screenshot-keywords-light.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/gallery/keywords-dark.webp"><img src="docs/images/gallery/keywords-light.webp" alt="Library: search, scope and topic filters, index cards with highlighted syntax" width="100%"></picture></a>
@@ -52,11 +52,11 @@ You host it yourself with one Docker Compose file. Data is stored in SQLite, so 
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <a href="docs/images/screenshot-detail-light.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/gallery/detail-dark.webp"><img src="docs/images/gallery/detail-light.webp" alt="Detail page of a combined keyword with its structure diagram" width="100%"></picture></a>
+      <a href="docs/images/screenshot-detail-light.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/gallery/detail-dark.webp"><img src="docs/images/gallery/detail-light.webp" alt="Detail page of a combined keyword: expression, query_string, composition and structure diagram" width="100%"></picture></a>
       <br><b>Keyword detail</b><br>What a combined keyword is really made of
     </td>
     <td width="50%" valign="top">
-      <a href="docs/images/screenshot-inspector-light.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/gallery/inspector-dark.webp"><img src="docs/images/gallery/inspector-light.webp" alt="Anatomy: starting point, draft and preview options" width="100%"></picture></a>
+      <a href="docs/images/screenshot-inspector-light.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/gallery/inspector-dark.webp"><img src="docs/images/gallery/inspector-light.webp" alt="Anatomy: starting point, draft, compiled output and structure diagram" width="100%"></picture></a>
       <br><b>Anatomy</b><br>Take it apart and try a rewrite, the original stays as it is
     </td>
   </tr>

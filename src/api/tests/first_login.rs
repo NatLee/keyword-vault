@@ -17,14 +17,28 @@ async fn fixture() -> (tempfile::TempDir, Router) {
     (dir, app(state))
 }
 async fn call(router: &Router, peer: &str, path: &str, body: Option<Value>) -> (StatusCode, Value) {
-    let request = Request::builder()
+    call_with(router, peer, None, path, body).await
+}
+async fn call_with(
+    router: &Router,
+    peer: &str,
+    forwarding: Option<&str>,
+    path: &str,
+    body: Option<Value>,
+) -> (StatusCode, Value) {
+    let mut request = Request::builder()
         .method(if body.is_some() { "POST" } else { "GET" })
         .uri(path)
         .extension(ConnectInfo(peer.parse::<std::net::SocketAddr>().unwrap()))
         .header("content-type", "application/json")
-        .header("x-forwarded-for", "127.0.0.1")
         .body(Body::from(body.map(|v| v.to_string()).unwrap_or_default()))
         .unwrap();
+    if let Some(name) = forwarding {
+        request.headers_mut().insert(
+            axum::http::HeaderName::from_bytes(name.as_bytes()).unwrap(),
+            "127.0.0.1".parse().unwrap(),
+        );
+    }
     let response = router.clone().oneshot(request).await.unwrap();
     let status = response.status();
     let bytes = to_bytes(response.into_body(), 1_000_000).await.unwrap();
@@ -33,14 +47,20 @@ async fn call(router: &Router, peer: &str, path: &str, body: Option<Value>) -> (
 #[tokio::test]
 async fn remote_setup_and_forged_forwarding_cannot_claim_the_first_account() {
     let (_dir, router) = fixture().await;
-    let (status, _) = call(
-        &router,
-        "192.0.2.1:1234",
-        "/api/auth/setup",
-        Some(json!({"username":"admin","password":"test-password-123"})),
-    )
-    .await;
-    assert_eq!(status, StatusCode::FORBIDDEN);
+    // 從外面連進來、自稱是本機的不算；同一台機器上的代理轉送進來的也不算
+    for (peer, header) in [
+        ("192.0.2.1:1234", "x-forwarded-for"),
+        ("127.0.0.1:1234", "x-forwarded-for"),
+        ("127.0.0.1:1234", "x-real-ip"),
+        ("[::1]:1234", "forwarded"),
+    ] {
+        let body = json!({"username":"admin","password":"test-password-123"});
+        let (status, _) =
+            call_with(&router, peer, Some(header), "/api/auth/setup", Some(body)).await;
+        assert_eq!(status, StatusCode::FORBIDDEN, "{peer} {header}");
+        let (_, state) = call_with(&router, peer, Some(header), "/api/auth/state", None).await;
+        assert_eq!(state["setup_token_required"], true, "{peer} {header}");
+    }
     let (_, state) = call(&router, "192.0.2.1:1234", "/api/auth/state", None).await;
     assert_eq!(state["setup_required"], true);
     assert_eq!(state["setup_token_required"], true);

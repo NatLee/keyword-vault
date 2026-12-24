@@ -3,7 +3,7 @@ use std::{path::Path, time::Duration};
 use anyhow::{Context, Result};
 use sqlx::{
     sqlite::{SqliteConnectOptions, SqliteJournalMode, SqlitePoolOptions},
-    SqlitePool,
+    Sqlite, SqlitePool, Transaction,
 };
 
 pub async fn connect(path: &Path) -> Result<SqlitePool> {
@@ -29,6 +29,12 @@ pub async fn connect(path: &Path) -> Result<SqlitePool> {
         .await
         .context("資料庫 migration 失敗")?;
     Ok(pool)
+}
+
+/// 開一個會寫入的交易。先讀再寫的交易如果用預設的 `BEGIN`，中間只要有別的連線寫入，
+/// SQLite 會直接回 `SQLITE_BUSY_SNAPSHOT`，`busy_timeout` 救不了；一開始就拿寫入鎖才會排隊等。
+pub async fn begin_write(pool: &SqlitePool) -> sqlx::Result<Transaction<'static, Sqlite>> {
+    pool.begin_with("BEGIN IMMEDIATE").await
 }
 
 /// 現在的 UTC 時間（RFC 3339，到秒）。

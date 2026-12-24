@@ -100,11 +100,11 @@ try:
   page.goto(BASE+'/connections',wait_until='networkidle');usage=context.request.get(BASE+'/api/access/usage').json();assert usage['totals']['attempts']==before+3
   ledger=page.locator('section').filter(has=page.get_by_role('heading',name='Usage and audit' if ES else '用量與存取紀錄',exact=True)).first;shot(page,2,ledger)
   grants=context.request.get(BASE+'/api/access/grants').json()['items'];grant=next(g for g in grants if g['client_id']==client_id)
-  page.get_by_role('button',name=('Revoke application ' if ES else '撤銷應用 ')+client_name,exact=True).click();settle(page);sdk(oauth_token,False)
+  page.get_by_role('button',name=('Revoke application ' if ES else '撤銷應用 ')+client_name,exact=True).click();page.get_by_role('button',name='確定撤銷',exact=True).click();expect(page.get_by_role('dialog')).to_have_count(0);settle(page);sdk(oauth_token,False)
   # A separate immutable consent request exercises the native deny path.
   state=secrets.token_urlsafe(24);params['state']=state
   page.goto(BASE+'/oauth/authorize?'+urlencode(params),wait_until='networkidle');page.get_by_role('button',name='Deny' if ES else '拒絕',exact=True).click();denied=callbacks.get(timeout=10);assert denied['state']==[state] and denied['error']==['access_denied']
-  page.goto(BASE+'/connections',wait_until='networkidle');page.get_by_role('button',name=('Revoke ' if ES else '撤銷 ')+key_name,exact=True).click();settle(page)
+  page.goto(BASE+'/connections',wait_until='networkidle');page.get_by_role('button',name=('Revoke ' if ES else '撤銷 ')+key_name,exact=True).click();page.get_by_role('button',name='確定撤銷',exact=True).click();expect(page.get_by_role('dialog')).to_have_count(0);settle(page)
   assert context.request.post(BASE+'/api/v1/'+operation,headers=headers,data=arguments).status==401;sdk(token,False)
   events=context.request.get(BASE+'/api/access/events?user_id=all').json();serialized=json.dumps(events);assert token not in serialized and oauth_token not in serialized and 'SensitiveAccessCanary' not in serialized
   assert context.request.get(BASE+'/api/access/usage').json()['totals']['attempts']==before+3

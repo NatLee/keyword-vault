@@ -110,6 +110,18 @@ impl Logic {
             .collect()
     }
 
+    /// 展開之後會有幾個字元。先算長度再展開：同一個編號可以重複引用，
+    /// 直接展開的話，一小段組合方式就能要到好幾 GB 的記憶體。
+    pub fn expanded_len(&self, expressions: &HashMap<i64, String>) -> usize {
+        self.tokens
+            .iter()
+            .map(|token| match token {
+                Token::Id(id) => expressions.get(id).map_or(0, |e| e.chars().count()) + 2,
+                Token::Op(_) => 1,
+            })
+            .fold(0, usize::saturating_add)
+    }
+
     /// 把每個編號換成 `(語法)`。`expressions` 要有用到的每個編號。
     pub fn expand(&self, expressions: &HashMap<i64, String>) -> String {
         let mut out = String::new();
@@ -168,5 +180,20 @@ mod tests {
         assert!(Logic::parse("#1&abc").is_err());
         assert!(Logic::parse("#&#2").is_err());
         assert!(Logic::parse("#0&#2").is_err());
+    }
+
+    #[test]
+    fn expanded_len_matches_the_expansion_without_building_it() {
+        let logic = Logic::parse("(#1|#2)!#1").unwrap();
+        let expressions: HashMap<i64, String> =
+            [(1, "蘋果&手機".to_owned()), (2, "pie".to_owned())].into();
+        assert_eq!(
+            logic.expanded_len(&expressions),
+            logic.expand(&expressions).chars().count()
+        );
+        // 重複引用很長的關鍵字：長度算得出來，不必真的配置那麼大的字串
+        let long: HashMap<i64, String> = [(1, "a".repeat(5_000)), (2, "b".repeat(5_000))].into();
+        let many = Logic::parse("#1|#2|".repeat(300).trim_end_matches('|')).unwrap();
+        assert!(many.expanded_len(&long) > 3_000_000);
     }
 }

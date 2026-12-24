@@ -8,12 +8,11 @@ an existing server. All screenshots are taken with empty credential fields.
 
 The four `consolidation-first-login-{desktop,mobile}-{light,dark}.png` images show
 the remote-setup variant with the deployment code field. In Docker Compose the API
-asks for that code because the browser reaches it through nginx, so its peer is not
-a loopback address. This script reproduces that natively: a second instance gets the
-Compose setting `ACCESS_SETUP_TOKEN` (a random, throwaway value) and listens on the
-IPv4-mapped loopback address `[::ffff:127.0.0.1]`, which the API classifies as
-non-loopback. Nothing listens beyond 127.0.0.1, and the page and its
-`setup_token_required` state come from the real server; nothing is patched.
+asks for that code because the request came through nginx. This script reproduces that
+natively: a second instance gets the Compose setting `ACCESS_SETUP_TOKEN` (a random,
+throwaway value) and the browser sends the `X-Forwarded-For` header nginx would add,
+which the API never treats as a direct local connection. Nothing listens beyond
+127.0.0.1, and the page and its `setup_token_required` state come from the real server.
 The nginx/Compose path itself is verified by `docs/verify-consolidation-compose.py`.
 """
 import argparse, contextlib, json, os, secrets, socket, subprocess, tempfile, time, urllib.request
@@ -45,12 +44,12 @@ token_port = args.token_port or (port + 1 if args.port else free_port())
 
 
 @contextlib.contextmanager
-def server(bind_host, listen_port, extra=None):
+def server(listen_port, extra=None):
     """Run the API on an empty temporary database; yield the browser-facing base URL."""
     base = f'http://127.0.0.1:{listen_port}'
     with tempfile.TemporaryDirectory(prefix='vault-first-login-') as temporary:
         env = {k: v for k, v in os.environ.items() if not k.startswith(('KV_', 'ACCESS_'))}
-        env.update({'KV_BIND': f'{bind_host}:{listen_port}', 'KV_DATA_DIR': temporary,
+        env.update({'KV_BIND': f'127.0.0.1:{listen_port}', 'KV_DATA_DIR': temporary,
                     'KV_STATIC_DIR': str(ROOT/'src/web/dist'), 'KV_PUBLIC_URL': base,
                     'ACCESS_PUBLIC_URL': base, 'KV_COOKIE_SECURE': 'false', **(extra or {})})
         with open(Path(temporary)/'server.log', 'w') as log:
@@ -93,14 +92,15 @@ with sync_playwright() as p:
     browser = p.chromium.launch(headless=True, channel=args.channel)
     errors = []
 
-    def new_page():
-        context = browser.new_context(viewport={'width': 1440, 'height': 1000}, reduced_motion='reduce')
+    def new_page(headers=None):
+        context = browser.new_context(viewport={'width': 1440, 'height': 1000}, reduced_motion='reduce',
+                                      extra_http_headers=headers)
         page = context.new_page()
         page.on('pageerror', lambda error: errors.append(str(error)))
         return page
 
     # 1. Direct loopback install: the plain first-login form, then the unconfigured sign-in page.
-    with server('127.0.0.1', port) as base:
+    with server(port) as base:
         page = new_page()
         for width in [1440, 390]:
             for theme in ['light', 'dark']:
@@ -119,11 +119,13 @@ with sync_playwright() as p:
         page.screenshot(path=str(out/'access-login-unconfigured.png'), animations='disabled')
         page.context.close()
 
-    # 2. Remote-setup state, as behind nginx: setup token configured, non-loopback peer.
-    with server('[::ffff:127.0.0.1]', token_port, {'ACCESS_SETUP_TOKEN': secrets.token_hex(24)}) as base:
-        state = json.loads(urllib.request.urlopen(base+'/api/auth/state', timeout=5).read())
+    # 2. Remote-setup state, as behind nginx: setup token configured, forwarded request.
+    forwarded = {'X-Forwarded-For': '203.0.113.9'}
+    with server(token_port, {'ACCESS_SETUP_TOKEN': secrets.token_hex(24)}) as base:
+        state = json.loads(urllib.request.urlopen(
+            urllib.request.Request(base+'/api/auth/state', headers=forwarded), timeout=5).read())
         assert state['setup_token_required'] and state['setup_token_configured'], state
-        page = new_page()
+        page = new_page(forwarded)
         for width, layout in [(1440, 'desktop'), (390, 'mobile')]:
             for theme in ['light', 'dark']:
                 page.set_viewport_size({'width': width, 'height': 1000 if width == 1440 else 844})

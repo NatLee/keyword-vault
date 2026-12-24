@@ -232,7 +232,7 @@ pub async fn create_group(
     Json(body): Json<GroupBody>,
 ) -> AppResult<Json<Value>> {
     let name = clean_group_name(body.name.as_deref().unwrap_or_default())?;
-    let mut tx = state.db.begin().await?;
+    let mut tx = db::begin_write(&state.db).await?;
     let exists: Option<i64> = sqlx::query_scalar("SELECT id FROM user_groups WHERE name = ?")
         .bind(&name)
         .fetch_optional(&mut *tx)
@@ -259,7 +259,7 @@ pub async fn update_group(
     Path(id): Path<i64>,
     Json(body): Json<GroupBody>,
 ) -> AppResult<Json<Value>> {
-    let mut tx = state.db.begin().await?;
+    let mut tx = db::begin_write(&state.db).await?;
     let exists: Option<i64> = sqlx::query_scalar("SELECT id FROM user_groups WHERE id = ?")
         .bind(id)
         .fetch_optional(&mut *tx)

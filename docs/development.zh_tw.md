@@ -19,11 +19,11 @@ cargo test --workspace --locked
 python3 scripts/check-compiler.py
 cargo run -p es-keyword-query --example build_atlas -- --check
 cd src/web && pnpm test && pnpm build
-python3 docs/audit-styles.py                      # 間距、字重、陰影的樣式規則
+python3 docs/audit-styles.py                      # 間距、字重、陰影、字級和對比的樣式規則
 bash docs/smoke-test.sh http://127.0.0.1:8686   # 對一個空的執行個體跑一輪
 ```
 
-樣式集中在 `src/web/src/index.css`（顏色、字級、圓角的 token 與共用元件）和 `src/web/src/styles/`（外框、典藏室、語法解剖、登入各一份）。間距一律是 4px 的倍數，字重只用 400／600，內文不小於 13px。
+樣式集中在 `src/web/src/index.css`（顏色、字級、圓角的 token 與共用元件）和 `src/web/src/styles/`（外框、典藏室、語法解剖、對話框、登入各一份）；連線與存取、註冊頁另有 `access.css` 和 `registration/registration.css`。間距一律是 4px 的倍數，字重只用 400／600，文字不小於 13px，顏色 token 在淺色和深色都符合 WCAG AA。
 
 API 文件在 [docs/api.md](api.md)。
 

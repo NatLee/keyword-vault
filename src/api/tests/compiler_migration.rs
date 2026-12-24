@@ -1,4 +1,4 @@
-use keyword_vault::{auth, db, migration};
+use keyword_vault::{db, migration};
 use sqlx::{sqlite::SqliteConnectOptions, Connection, SqliteConnection};
 use std::{
     fs,
@@ -29,7 +29,7 @@ async fn fixture() -> Fixture {
         .run(&mut src)
         .await
         .unwrap();
-    let hash = auth::hash_password("migration-password-123".into())
+    let hash = access_kit::hash_password("migration-password-123".into())
         .await
         .unwrap();
     for (id, name, role, status, disabled, password_enabled) in [
@@ -130,7 +130,13 @@ async fn apply_preserves_restrictions_ids_backup_and_existing_vault_data() {
             .await
             .unwrap();
     assert_eq!(id, 3);
-    assert!(auth::verify_password("migration-password-123".into(), hash).await);
+    let guard = access_kit::LoginGuard::default();
+    let client = access_kit::ClientResolver::default().resolve(&Default::default(), None);
+    let attempt = guard.attempt(client, "imported").unwrap();
+    assert!(attempt
+        .verify("migration-password-123".into(), Some(hash))
+        .await
+        .unwrap());
     let reviewer: i64 =
         sqlx::query_scalar("SELECT reviewed_by FROM access_registrations WHERE status='rejected'")
             .fetch_one(&mut target)

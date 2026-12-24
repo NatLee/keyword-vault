@@ -17,7 +17,13 @@ export function timeAgo(iso: string, now = Date.now()): string {
   if (hours < 24) return `${hours} 小時前`;
   const days = Math.floor(hours / 24);
   if (days < 31) return `${days} 天前`;
-  return new Date(iso).toLocaleDateString("zh-TW", { dateStyle: "medium" });
+  return new Date(iso).toLocaleDateString("zh-TW", { year: "numeric", month: "numeric", day: "numeric" });
+}
+
+/** 「3 天前更新」「2026/3/20 更新」：日期後面空一格才好讀。 */
+export function whenText(iso: string, verb: string): string {
+  const when = timeAgo(iso);
+  return `${when}${/\d$/.test(when) ? " " : ""}${verb}`;
 }
 
 export const VISIBILITY_LABEL: Record<Visibility, string> = {
@@ -43,3 +49,7 @@ export function parseTags(input: string): string[] {
   }
   return tags;
 }
+
+/** 後端的長度上限（`syntax::MAX_EXPRESSION_CHARS`、`keywords::clean_theme`） */
+export const MAX_EXPRESSION_CHARS = 5_000;
+export const MAX_THEME_CHARS = 100;

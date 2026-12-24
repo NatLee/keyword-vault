@@ -22,6 +22,8 @@ use crate::{
 const DEFAULT_PAGE_SIZE: i64 = 20;
 const MAX_PAGE_SIZE: i64 = 100;
 const MAX_TAGS: usize = 10;
+/// 組合方式（`#1&#2` 這種寫法）本身的長度上限；展開後的上限另外算。
+const MAX_LOGIC_CHARS: usize = 2_000;
 
 #[derive(sqlx::FromRow)]
 pub(super) struct KeywordRow {
@@ -337,9 +339,9 @@ pub fn clean_tags(tags: &[String]) -> AppResult<Vec<String>> {
             return Err(AppError::bad("標籤不能有分號（; 或 ；）"));
         }
         out.push(tag.to_owned());
-    }
-    if out.len() > MAX_TAGS {
-        return Err(AppError::bad(format!("一個關鍵字最多 {MAX_TAGS} 個標籤")));
+        if out.len() > MAX_TAGS {
+            return Err(AppError::bad(format!("一個關鍵字最多 {MAX_TAGS} 個標籤")));
+        }
     }
     Ok(out)
 }
@@ -357,13 +359,24 @@ fn check_expression(expression: &str, slop: u32) -> AppResult<String> {
     Ok(expression.to_owned())
 }
 
-/// 解析組合方式並展開。引用的關鍵字都要是這個人看得到的。
-async fn resolve_logic(
+fn parse_logic(logic: &str) -> AppResult<Logic> {
+    if logic.chars().count() > MAX_LOGIC_CHARS {
+        return Err(AppError::bad(format!(
+            "組合方式最多 {MAX_LOGIC_CHARS} 個字元"
+        )));
+    }
+    Logic::parse(logic).map_err(|e| AppError::bad(format!("組合方式有誤：{e}")))
+}
+
+/// 把組合方式展開成完整的語法。引用的關鍵字都要是這個人看得到的。
+/// `target` 是正在修改的組合關鍵字：不能用到自己，或用到引用了它的關鍵字。
+/// 新增、修改和存檔前的預覽都用這一份，預覽說可以的就存得進去。
+async fn expand_logic(
     conn: &mut SqliteConnection,
     user_id: i64,
-    logic: &str,
-) -> AppResult<(Logic, String)> {
-    let logic = Logic::parse(logic).map_err(|e| AppError::bad(format!("組合方式有誤：{e}")))?;
+    target: Option<i64>,
+    logic: &Logic,
+) -> AppResult<String> {
     let ids = logic.ids();
     let mut qb = QueryBuilder::new("SELECT k.id, k.expression FROM keywords k WHERE k.id IN (");
     let mut list = qb.separated(", ");
@@ -377,13 +390,21 @@ async fn resolve_logic(
     if let Some(missing) = ids.iter().find(|id| !expressions.contains_key(id)) {
         return Err(AppError::bad(format!("找不到關鍵字 #{missing}")));
     }
-    let expanded = logic.expand(&expressions);
-    if expanded.chars().count() > MAX_EXPANDED_CHARS {
+    if let Some(target) = target {
+        let below = descendants(conn, target).await?;
+        if ids.iter().any(|id| *id == target || below.contains(id)) {
+            return Err(AppError::bad(
+                "組合關鍵字不能用到自己，或用到引用了它的關鍵字",
+            ));
+        }
+    }
+    if logic.expanded_len(&expressions) > MAX_EXPANDED_CHARS {
         return Err(AppError::bad("組合之後的關鍵字太長了"));
     }
+    let expanded = logic.expand(&expressions);
     es_keyword_query::validate(&expanded)
         .map_err(|err| AppError::bad(format!("組合之後的語法有誤：{}", err.message_zh())))?;
-    Ok((logic, expanded))
+    Ok(expanded)
 }
 
 async fn set_refs(conn: &mut SqliteConnection, id: i64, refs: &[i64]) -> AppResult<()> {
@@ -466,7 +487,8 @@ pub async fn insert(
     let (expression, logic) = match (&new.expression, &new.logic, expression) {
         (Some(_), None, Some(expression)) => (expression, None),
         (None, Some(logic), _) => {
-            let (logic, expanded) = resolve_logic(conn, user_id, logic).await?;
+            let logic = parse_logic(logic)?;
+            let expanded = expand_logic(conn, user_id, None, &logic).await?;
             (expanded, Some(logic))
         }
         _ => {
@@ -517,7 +539,7 @@ pub async fn create(
         visibility: body.visibility.unwrap_or_else(|| "private".into()),
         tags: body.tags.unwrap_or_default(),
     };
-    let mut tx = state.db.begin().await?;
+    let mut tx = db::begin_write(&state.db).await?;
     let id = insert(&mut tx, user.id, state.config.default_slop, new, &db::now()).await?;
     tx.commit().await?;
     Ok(Json(load_one(&state.db, &user, id).await?))
@@ -562,8 +584,22 @@ async fn record_history(
     Ok(())
 }
 
-/// `id` 的語法變了之後，重新展開所有用到它的組合關鍵字。
+/// 連動更新失敗時怎麼稱呼那個組合關鍵字：改的人看不到它的話，不說主題。
+async fn describe(conn: &mut SqliteConnection, editor: i64, target: i64) -> AppResult<String> {
+    let mut qb = QueryBuilder::new("SELECT k.theme FROM keywords k WHERE k.id = ");
+    qb.push_bind(target).push(" AND ");
+    push_visible(&mut qb, editor);
+    let theme: Option<String> = qb.build_query_scalar().fetch_optional(conn).await?;
+    Ok(match theme {
+        Some(theme) => format!("組合關鍵字「{theme}」"),
+        None => "別人的一個組合關鍵字".to_owned(),
+    })
+}
+
+/// `id` 的語法或分享範圍變了之後，重新展開所有用到它的組合關鍵字。
 /// 照相依順序處理：一個組合關鍵字引用的東西都更新完了，才輪到它。
+/// 組合關鍵字的擁有者已經看不到其中任何一個引用時（改成私人、或離開群組），
+/// 它停在原來的內容，新的語法不會流到擁有者看不到的地方。
 /// 回傳實際有變動的數量。
 async fn cascade(conn: &mut SqliteConnection, id: i64, editor: i64, at: &str) -> AppResult<usize> {
     let order = descendants(conn, id).await?;
@@ -575,41 +611,47 @@ async fn cascade(conn: &mut SqliteConnection, id: i64, editor: i64, at: &str) ->
             if !pending.contains(target) {
                 continue;
             }
-            let refs: Vec<(i64, String)> = sqlx::query_as(
-                "SELECT k.id, k.expression FROM keyword_refs r JOIN keywords k ON k.id = r.ref_id
-                 WHERE r.keyword_id = ?",
+            let (owner, logic, old): (i64, Option<String>, String) =
+                sqlx::query_as("SELECT owner_id, logic, expression FROM keywords WHERE id = ?")
+                    .bind(target)
+                    .fetch_one(&mut *conn)
+                    .await?;
+            let mut qb = QueryBuilder::new("SELECT k.id, k.expression, ");
+            push_visible(&mut qb, owner);
+            qb.push(
+                " AS visible FROM keyword_refs r JOIN keywords k ON k.id = r.ref_id
+                 WHERE r.keyword_id = ",
             )
-            .bind(target)
-            .fetch_all(&mut *conn)
-            .await?;
-            if refs.iter().any(|(ref_id, _)| pending.contains(ref_id)) {
+            .push_bind(target);
+            let refs: Vec<(i64, String, bool)> = qb.build_query_as().fetch_all(&mut *conn).await?;
+            if refs.iter().any(|(ref_id, ..)| pending.contains(ref_id)) {
                 continue;
             }
             pending.remove(target);
             progressed = true;
-            let (theme, logic, old): (String, Option<String>, String) =
-                sqlx::query_as("SELECT theme, logic, expression FROM keywords WHERE id = ?")
-                    .bind(target)
-                    .fetch_one(&mut *conn)
-                    .await?;
+            if refs.iter().any(|(.., visible)| !visible) {
+                continue;
+            }
             let Some(Ok(logic)) = logic.as_deref().map(Logic::parse) else {
                 continue;
             };
-            let expanded = logic.expand(&refs.into_iter().collect());
+            let refs: HashMap<i64, String> =
+                refs.into_iter().map(|(id, text, _)| (id, text)).collect();
+            if logic.expanded_len(&refs) > MAX_EXPANDED_CHARS {
+                let name = describe(conn, editor, *target).await?;
+                return Err(AppError::bad(format!("這樣改的話，{name}會太長")));
+            }
+            let expanded = logic.expand(&refs);
             if expanded == old {
                 continue;
             }
-            if expanded.chars().count() > MAX_EXPANDED_CHARS {
+            if let Err(err) = es_keyword_query::validate(&expanded) {
+                let name = describe(conn, editor, *target).await?;
                 return Err(AppError::bad(format!(
-                    "這樣改的話，組合關鍵字「{theme}」會太長"
+                    "{name}無法更新：{}",
+                    err.message_zh()
                 )));
             }
-            es_keyword_query::validate(&expanded).map_err(|err| {
-                AppError::bad(format!(
-                    "組合關鍵字「{theme}」無法更新：{}",
-                    err.message_zh()
-                ))
-            })?;
             record_history(conn, *target, &old, editor, at).await?;
             sqlx::query("UPDATE keywords SET expression = ?, updated_at = ? WHERE id = ?")
                 .bind(expanded)
@@ -647,7 +689,7 @@ pub async fn update(
         return Err(AppError::forbidden("只有擁有者可以修改這個關鍵字"));
     }
     let now = db::now();
-    let mut tx = state.db.begin().await?;
+    let mut tx = db::begin_write(&state.db).await?;
 
     if let Some(theme) = &body.theme {
         sqlx::query("UPDATE keywords SET theme = ? WHERE id = ?")
@@ -674,20 +716,14 @@ pub async fn update(
         }
         match &body.logic {
             Some(logic) => {
-                let (logic, expanded) = resolve_logic(&mut tx, user.id, logic).await?;
-                let ids = logic.ids();
-                let below = descendants(&mut tx, id).await?;
-                if ids.iter().any(|r| *r == id || below.contains(r)) {
-                    return Err(AppError::bad(
-                        "組合關鍵字不能用到自己，或用到引用了它的關鍵字",
-                    ));
-                }
+                let logic = parse_logic(logic)?;
+                let expanded = expand_logic(&mut tx, user.id, Some(id), &logic).await?;
                 sqlx::query("UPDATE keywords SET logic = ? WHERE id = ?")
                     .bind(logic.canonical())
                     .bind(id)
                     .execute(&mut *tx)
                     .await?;
-                set_refs(&mut tx, id, &ids).await?;
+                set_refs(&mut tx, id, &logic.ids()).await?;
                 Some(expanded)
             }
             None => None,
@@ -702,16 +738,26 @@ pub async fn update(
         }
     };
 
-    let mut cascaded = 0;
-    if let Some(expression) = expression.filter(|e| *e != current.expression) {
+    let expression = expression.filter(|e| *e != current.expression);
+    let content_changed = expression.is_some();
+    if let Some(expression) = expression {
         record_history(&mut tx, id, &current.expression, user.id, &now).await?;
         sqlx::query("UPDATE keywords SET expression = ? WHERE id = ?")
             .bind(expression)
             .bind(id)
             .execute(&mut *tx)
             .await?;
-        cascaded = cascade(&mut tx, id, user.id, &now).await?;
     }
+    // 分享範圍放寬之後，先前停住的組合關鍵字也要補上最新內容
+    let visibility_changed = body
+        .visibility
+        .as_ref()
+        .is_some_and(|v| *v != current.visibility);
+    let cascaded = if content_changed || visibility_changed {
+        cascade(&mut tx, id, user.id, &now).await?
+    } else {
+        0
+    };
     sqlx::query("UPDATE keywords SET updated_at = ? WHERE id = ?")
         .bind(&now)
         .bind(id)
@@ -724,6 +770,25 @@ pub async fn update(
         // 跟著更新的組合關鍵字數量
         "cascaded": cascaded,
     })))
+}
+
+/// 要連帶刪除的組合關鍵字裡，有幾個是別人的、所以不能刪。管理員不受限制。
+async fn cascade_blockers(
+    conn: &mut SqliteConnection,
+    user: &CurrentUser,
+    below: &[i64],
+) -> AppResult<i64> {
+    if user.is_admin() || below.is_empty() {
+        return Ok(0);
+    }
+    let mut qb = QueryBuilder::new("SELECT COUNT(*) FROM keywords WHERE owner_id != ");
+    qb.push_bind(user.id).push(" AND id IN (");
+    let mut list = qb.separated(", ");
+    for id in below {
+        list.push_bind(*id);
+    }
+    qb.push(")");
+    Ok(qb.build_query_scalar().fetch_one(conn).await?)
 }
 
 #[derive(Deserialize)]
@@ -742,7 +807,7 @@ pub async fn remove(
     if !current.can_delete {
         return Err(AppError::forbidden("只有擁有者或管理員可以刪除這個關鍵字"));
     }
-    let mut tx = state.db.begin().await?;
+    let mut tx = db::begin_write(&state.db).await?;
     let below = descendants(&mut tx, id).await?;
     if !below.is_empty() {
         if !params.cascade.unwrap_or(false) {
@@ -751,20 +816,11 @@ pub async fn remove(
                 below.len()
             )));
         }
-        if !user.is_admin() {
-            let mut qb = QueryBuilder::new("SELECT COUNT(*) FROM keywords WHERE owner_id != ");
-            qb.push_bind(user.id).push(" AND id IN (");
-            let mut list = qb.separated(", ");
-            for d in &below {
-                list.push_bind(*d);
-            }
-            qb.push(")");
-            let others: i64 = qb.build_query_scalar().fetch_one(&mut *tx).await?;
-            if others > 0 {
-                return Err(AppError::conflict(format!(
-                    "有 {others} 個別人的組合關鍵字用到它，不能刪除"
-                )));
-            }
+        let others = cascade_blockers(&mut tx, &user, &below).await?;
+        if others > 0 {
+            return Err(AppError::conflict(format!(
+                "有 {others} 個別人的組合關鍵字用到它，不能刪除"
+            )));
         }
     }
     // 先拆掉引用關係，再刪關鍵字本身
@@ -794,6 +850,46 @@ struct Linked {
     id: i64,
     /// 看不到的關鍵字不給主題
     theme: Option<String>,
+}
+
+/// 照 `ids` 的順序列出關鍵字；看不到或不存在的只有編號。
+async fn linked_by_id(
+    conn: &mut SqliteConnection,
+    user_id: i64,
+    ids: &[i64],
+) -> AppResult<Vec<Linked>> {
+    if ids.is_empty() {
+        return Ok(Vec::new());
+    }
+    let mut qb = QueryBuilder::new("SELECT k.id, k.theme FROM keywords k WHERE k.id IN (");
+    let mut list = qb.separated(", ");
+    for id in ids {
+        list.push_bind(*id);
+    }
+    qb.push(") AND ");
+    push_visible(&mut qb, user_id);
+    let rows: Vec<(i64, String)> = qb.build_query_as().fetch_all(conn).await?;
+    let mut themes: HashMap<i64, String> = rows.into_iter().collect();
+    Ok(ids
+        .iter()
+        .map(|id| Linked {
+            id: *id,
+            theme: themes.remove(id),
+        })
+        .collect())
+}
+
+/// 組合關鍵字的擁有者是不是已經看不到它引用的某個關鍵字。
+/// 是的話 `cascade` 會跳過它，語法停在原來的內容。
+async fn is_frozen(conn: &mut SqliteConnection, id: i64, owner_id: i64) -> AppResult<bool> {
+    let mut qb = QueryBuilder::new(
+        "SELECT EXISTS (SELECT 1 FROM keyword_refs r JOIN keywords k ON k.id = r.ref_id
+                        WHERE r.keyword_id = ",
+    );
+    qb.push_bind(id).push(" AND NOT ");
+    push_visible(&mut qb, owner_id);
+    qb.push(")");
+    Ok(qb.build_query_scalar().fetch_one(conn).await?)
 }
 
 async fn linked(
@@ -832,6 +928,12 @@ pub struct Detail {
     refs: Vec<Linked>,
     /// 直接用到這個關鍵字的組合關鍵字
     dependents: Vec<Linked>,
+    /// 直接或間接用到它的所有組合關鍵字：刪除這個關鍵字時會一起刪掉
+    descendants: Vec<Linked>,
+    /// `descendants` 裡有幾個是別人的、讓這個人刪不了；管理員一律是 0
+    cascade_blocked: i64,
+    /// 擁有者看不到其中一個引用了，語法停在原來的內容，不再跟著更新
+    frozen: bool,
 }
 
 pub async fn detail(
@@ -842,7 +944,17 @@ pub async fn detail(
     let keyword = load_one(&state.db, &user, id).await?;
     let compiled = syntax::compile(&keyword.expression, state.config.default_slop, true)
         .map_err(|e| anyhow::anyhow!("資料庫裡的關鍵字 {id} 語法有誤：{e}"))?;
+    let mut conn = state.db.acquire().await?;
+    let mut below = descendants(&mut conn, id).await?;
+    below.sort_unstable();
+    let cascade_blocked = cascade_blockers(&mut conn, &user, &below).await?;
+    let descendants = linked_by_id(&mut conn, user.id, &below).await?;
+    let frozen = is_frozen(&mut conn, id, keyword.owner.id).await?;
+    drop(conn);
     Ok(Json(Detail {
+        descendants,
+        cascade_blocked,
+        frozen,
         query_string: compiled.query_string,
         terms: compiled.terms,
         clauses: compiled.clauses,
@@ -850,6 +962,56 @@ pub async fn detail(
         dependents: linked(&state.db, user.id, id, true).await?,
         keyword,
     }))
+}
+
+#[derive(Deserialize)]
+pub struct LogicBody {
+    logic: String,
+    /// 正在修改哪一個組合關鍵字；新增時不給
+    keyword_id: Option<i64>,
+}
+
+/// 存檔前預覽組合方式：展開後的語法、編譯結果，和每個編號是哪個關鍵字。
+pub async fn preview_logic(
+    State(state): State<AppState>,
+    user: CurrentUser,
+    Json(body): Json<LogicBody>,
+) -> AppResult<Json<Value>> {
+    if let Some(id) = body.keyword_id {
+        if !load_one(&state.db, &user, id).await?.can_edit {
+            return Err(AppError::forbidden("只有擁有者可以修改這個關鍵字"));
+        }
+    }
+    let mut conn = state.db.acquire().await?;
+    let mut refs = Vec::new();
+    let expanded = match parse_logic(&body.logic) {
+        Ok(logic) => {
+            refs = linked_by_id(&mut conn, user.id, &logic.ids()).await?;
+            expand_logic(&mut conn, user.id, body.keyword_id, &logic).await
+        }
+        Err(e) => Err(e),
+    };
+    let expression = match expanded {
+        Ok(expression) => expression,
+        Err(AppError::BadRequest(message)) => {
+            return Ok(Json(json!({
+                "valid": false,
+                "refs": refs,
+                "error": { "message": message, "position": null },
+            })))
+        }
+        Err(e) => return Err(e),
+    };
+    let compiled = syntax::compile(&expression, state.config.default_slop, true)
+        .map_err(|e| AppError::bad(syntax::error_text(&e)))?;
+    Ok(Json(json!({
+        "valid": true,
+        "refs": refs,
+        "expression": expression,
+        "query_string": compiled.query_string,
+        "terms": compiled.terms,
+        "clauses": compiled.clauses,
+    })))
 }
 
 #[derive(Serialize, sqlx::FromRow)]

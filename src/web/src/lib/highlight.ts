@@ -8,14 +8,14 @@ const NORMALISE: Record<string, string> = { "＆": "&", "｜": "|", "！": "!", 
 
 /**
  * 把關鍵字語法（或組合方式）切成片段。只用來上色，不檢查語法；
- * 接起來一定等於原本的字串。
+ * 接起來一定等於原本的字串。`refs` 只給組合方式用：一般語法裡的 `#618` 就是一個普通的詞。
  */
-export function tokenize(expression: string): Token[] {
+export function tokenize(expression: string, refs = false): Token[] {
   const tokens: Token[] = [];
   let term = "";
   const flush = () => {
     if (!term) return;
-    tokens.push({ kind: /^\s*#\d+\s*$/.test(term) ? "ref" : "term", text: term });
+    tokens.push({ kind: refs && /^\s*#\d+\s*$/.test(term) ? "ref" : "term", text: term });
     term = "";
   };
   const chars = Array.from(expression);

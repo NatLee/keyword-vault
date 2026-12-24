@@ -1,10 +1,12 @@
+import { request } from "../api";
+
 /** Access DTOs never include provider tokens or credential hashes. */
 export type Provider = {
   provider: string;
   name: string;
   enabled: boolean;
   login_start_url: string;
-  disabled_reason: string | null;
+  disabled_code: string | null;
 };
 export type Identity = {
   id: string;
@@ -80,37 +82,26 @@ export type Client = {
   client_name: string;
   redirect_uris: string[];
   created_at: string;
+  /** 應用自己登記的，名稱沒有人查證過 */
+  self_registered: boolean;
 };
 export type Consent = {
   request_id: string;
   client_name: string;
+  /** 同意後授權碼會送到的網站，有寫 port 就帶 port */
+  redirect_host: string;
+  /** 應用自己登記的，名稱沒有人查證過 */
+  self_registered: boolean;
   scopes: string[];
+  /** `scopes` 裡面能改動資料的那幾個 */
+  mutating_scopes: string[];
   resource: string;
   expires_at: string;
   user: { id: number; username: string; display_name: string };
 };
-export async function accessRequest<T>(
-  path: string,
-  method = "GET",
-  body?: unknown,
-): Promise<T> {
-  const response = await fetch(`/api/access${path}`, {
-    method,
-    credentials: "same-origin",
-    headers: body === undefined ? {} : { "content-type": "application/json" },
-    body: body === undefined ? undefined : JSON.stringify(body),
-    cache: "no-store",
-  });
-  if (response.status === 204) return undefined as T;
-  const data = await response.json();
-  if (!response.ok)
-    throw new Error(
-      typeof data.error === "string"
-        ? data.error
-        : `伺服器回應 ${response.status}`,
-    );
-  return data as T;
-}
+export const accessRequest = <T>(path: string, method = "GET", body?: unknown) =>
+  request<T>(method, `/access${path}`, body);
+
 export function authorizeNext(search = window.location.search): string | null {
   const next = new URLSearchParams(search).get("next");
   if (
@@ -152,10 +143,21 @@ export function providerError(search = window.location.search): string | null {
     ? providerErrors[code]
     : null;
 }
+/** 供應商不能用的原因；伺服器只給固定代碼。 */
+export const DISABLED_LABEL: Record<string, string> = {
+  provider_not_configured: "尚未設定；請管理員配置供應商。",
+};
 export const SCOPE_LABEL: Record<string, string> = {
   "keywords:read": "語法讀取",
   "expressions:read": "語法檢查與比對",
   "queries:read": "編譯器相容 API",
 };
-export const utc = (value: string | null) =>
-  value ? value.replace("T", " ").replace(/\.\d+Z$/, "Z") : "尚未使用";
+export const TRANSPORT_LABEL: Record<string, string> = { api: "API", mcp: "MCP" };
+export const OUTCOME_LABEL: Record<string, string> = {
+  success: "成功",
+  failure: "失敗",
+  pending: "待完成",
+  interrupted: "中斷",
+};
+/** 「語法讀取、語法檢查與比對」 */
+export const labels = (values: string[], names: Record<string, string>) => values.map((v) => names[v] ?? v).join("、");

@@ -1,4 +1,4 @@
-//! First-account setup is authorized by the real peer or a deployment credential.
+//! First-account setup is authorized by a direct loopback connection or a deployment credential.
 use crate::{
     auth::{self, CurrentUser},
     error::{AppError, AppResult},
@@ -33,11 +33,6 @@ impl SetupToken {
     }
 }
 
-pub type Peer = Option<axum::Extension<axum::extract::ConnectInfo<std::net::SocketAddr>>>;
-pub fn is_loopback(peer: &Peer) -> bool {
-    peer.as_ref().is_some_and(|p| p.0 .0.ip().is_loopback())
-}
-
 pub async fn create_admin(
     db: &SqlitePool,
     username: &str,
@@ -52,7 +47,7 @@ pub async fn create_admin(
             .filter(|s| !s.trim().is_empty())
             .unwrap_or_else(|| username.clone()),
     )?;
-    let hash = auth::hash_password(password).await?;
+    let hash = access_kit::hash_password(password).await?;
     let inserted=sqlx::query("INSERT INTO users (username, display_name, password_hash, role, created_at) SELECT ?, ?, ?, 'admin', ? WHERE NOT EXISTS (SELECT 1 FROM users)")
         .bind(&username).bind(&display_name).bind(hash).bind(crate::db::now()).execute(db).await?;
     if inserted.rows_affected() == 0 {

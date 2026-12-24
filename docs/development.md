@@ -19,11 +19,11 @@ cargo test --workspace --locked
 python3 scripts/check-compiler.py
 cargo run -p es-keyword-query --example build_atlas -- --check
 cd src/web && pnpm test && pnpm build
-python3 docs/audit-styles.py                      # style rules for spacing, font weight and shadows
+python3 docs/audit-styles.py                      # spacing, font weight, shadows, type size and contrast
 bash docs/smoke-test.sh http://127.0.0.1:8686   # one full pass against an empty instance
 ```
 
-Styles live in `src/web/src/index.css` (tokens for colour, type size and radius, plus shared components) and `src/web/src/styles/` (one file each for the shell, the cabinet, Anatomy and sign-in). Spacing is always a multiple of 4px, font weights are 400 or 600 only, and body text is never smaller than 13px.
+Styles live in `src/web/src/index.css` (tokens for colour, type size and radius, plus shared components) and `src/web/src/styles/` (one file each for the shell, the cabinet, Anatomy, dialogs and sign-in); the access and registration pages have their own `access.css` and `registration/registration.css`. Spacing is always a multiple of 4px, font weights are 400 or 600 only, text is never smaller than 13px, and the colour tokens meet WCAG AA in both themes.
 
 The API reference is in [docs/api.md](api.md).
 

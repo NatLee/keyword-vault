@@ -10,7 +10,7 @@ export ACCESS_SETUP_TOKEN=$(openssl rand -hex 32)
 docker compose up -d --build
 ```
 
-Only nginx publishes port `8686`. It serves the front-end assets and forwards API, OAuth and MCP requests to the internal `keyword-vault` service. Data stays in the same SQLite volume as before.
+Only nginx publishes port `8686`. It serves the front-end assets and forwards API, OAuth and MCP requests to the internal `keyword-vault` service. Data is kept in a SQLite volume.
 
 ```mermaid
 flowchart LR
@@ -51,6 +51,7 @@ Configuration is done with environment variables. Remote first-time setup needs 
 | `KV_PUBLIC_URL` | | Externally visible URL, for example `https://keywords.example.com`. With https the session cookie gets `Secure`; it is also used to decide whether a write request is same-origin |
 | `KV_COOKIE_SECURE` | follows `KV_PUBLIC_URL` | `true` / `false`; forces whether the cookie gets `Secure` |
 | `ACCESS_SETUP_TOKEN` | unset | Setup token of 32–512 characters; required to create the first administrator remotely, and can be removed afterwards |
+| `ACCESS_TRUSTED_PROXIES` | `0`; Docker Compose `1` | How many trusted reverse proxies stand in front of the server; sign-in and rate limits use the client address those proxies report. Set `2` when another HTTPS proxy sits in front of the bundled nginx, otherwise all visitors share one limit |
 | `KV_SEGMENTATION_DICT` | unset | Extra UTF-8 Chinese dictionary loaded at startup; format and limits are in the [compiler workbench guide](compiler-workbench.md) |
 | `KV_DEFAULT_SLOP` | `20` | Distance used when `~` is not followed by a number |
 | `KV_BIND` | `0.0.0.0:8686` | Address the server listens on |
